@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Cổng Trò Chơi Mini - Neon Arcade</title>
+    <link rel="icon" type="image/png" href="./logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -30,6 +31,39 @@
             overflow-x: hidden;
             user-select: none;
             -webkit-user-select: none;
+        }
+
+        #view-lobby {
+            position: relative;
+            isolation: isolate;
+        }
+        #lobby-background {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 0;
+            background: transparent;
+            pointer-events: none;
+        }
+        #view-lobby > :not(#lobby-background) {
+            position: relative;
+            z-index: 1;
+        }
+        #side-light-background {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 0;
+            background: transparent;
+            pointer-events: none;
+        }
+        main {
+            position: relative;
+            z-index: 1;
         }
 
         .font-arcade {
@@ -77,9 +111,18 @@
         }
 
         .game-card {
-            background: rgba(18, 21, 33, 0.85);
-            backdrop-filter: blur(8px);
+            background: rgba(18, 21, 33, 0.5);
+            backdrop-filter: blur(10px);
             transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease;
+        }
+        .lobby-banner {
+            background: linear-gradient(110deg, rgba(19, 23, 38, 0.52), rgba(25, 20, 43, 0.48), rgba(17, 28, 41, 0.52));
+        }
+        .skin-option[aria-pressed="true"] {
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 14px rgba(255, 255, 255, 0.18);
+        }
+        .map-mode-option[aria-pressed="true"] {
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
         }
         .game-card:hover {
             transform: translateY(-4px);
@@ -189,10 +232,8 @@
         <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <!-- Logo & Nút về sảnh -->
             <button onclick="switchView('lobby')" class="flex items-center gap-2.5 text-left group focus:outline-none">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-transform">
-                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
-                    </svg>
+                <div class="w-10 h-10 rounded-xl overflow-hidden border border-cyan-400/50 shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-transform shrink-0">
+                    <img src="./logo.png" alt="Logo Arcade Mini" class="w-full h-full object-cover">
                 </div>
                 <div>
                     <h1 class="font-arcade text-xl sm:text-2xl font-bold tracking-wider neon-text-cyan leading-none">
@@ -205,8 +246,11 @@
             <!-- Thanh chuyển nhanh & Âm thanh -->
             <div class="flex items-center gap-2 sm:gap-3">
                 <!-- Hồ sơ người chơi / Đổi biệt danh -->
-                <button id="btn-player-profile" onclick="openProfileModal()" class="btn-arcade px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-purple-500/40 text-purple-200 text-xs sm:text-sm flex items-center gap-2" title="Đổi Biệt Danh">
-                    <span id="player-avatar" class="w-5 h-5 rounded-full bg-gradient-to-tr from-pink-500 to-cyan-400 text-[11px] text-slate-950 font-bold flex items-center justify-center">?</span>
+                <button id="btn-player-profile" onclick="openProfileModal()" class="btn-arcade px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-purple-500/40 text-purple-200 text-xs sm:text-sm flex items-center gap-2" title="Hồ Sơ Người Chơi">
+                    <span id="player-avatar" class="relative w-5 h-5 rounded-full overflow-hidden bg-gradient-to-tr from-pink-500 to-cyan-400 text-[11px] text-slate-950 font-bold flex items-center justify-center">
+                        <span id="player-avatar-initial">?</span>
+                        <img id="player-avatar-image" alt="" aria-hidden="true" class="hidden absolute inset-0 w-full h-full object-cover">
+                    </span>
                     <span id="player-nickname-display" class="max-w-[90px] sm:max-w-[130px] truncate">Khách</span>
                     <span class="text-[10px] text-purple-400">✎</span>
                 </button>
@@ -230,6 +274,8 @@
         </div>
     </header>
 
+    <canvas id="side-light-background" class="hidden" aria-hidden="true"></canvas>
+
     <!-- THÔNG BÁO KỶ LỤC MỚI (TOAST NOTIFICATION) -->
     <div id="record-toast" class="fixed top-20 right-4 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
         <div class="bg-[#121521]/95 backdrop-blur-md border border-yellow-400/70 shadow-2xl shadow-yellow-500/20 rounded-2xl px-4 py-3 flex items-center gap-3 max-w-xs">
@@ -246,8 +292,9 @@
 
         <!-- ==================== 1. SẢNH CHÍNH (LOBBY) ==================== -->
         <section id="view-lobby" class="space-y-8 animate-fadeIn">
+            <canvas id="lobby-background" aria-hidden="true"></canvas>
             <!-- Banner chào mừng -->
-            <div class="rounded-2xl p-6 sm:p-8 bg-gradient-to-r from-[#131726] via-[#19142b] to-[#111c29] border border-purple-500/30 shadow-2xl relative overflow-hidden">
+            <div class="rounded-2xl p-6 sm:p-8 lobby-banner border border-purple-500/30 shadow-2xl relative overflow-hidden">
                 <div class="relative z-10 max-w-2xl">
                     <span class="inline-block px-3 py-1 rounded-full text-xs font-arcade font-bold bg-pink-500/20 text-pink-400 border border-pink-500/40 mb-3">
                         ★ CHƠI NGAY TRÊN TRÌNH DUYỆT ★
@@ -263,7 +310,7 @@
                             <span>🏆 XEM BẢNG XẾP HẠNG TRỰC TUYẾN</span>
                         </button>
                         <button onclick="openProfileModal()" class="btn-arcade px-4 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm">
-                            👤 Đổi Biệt Danh
+                            👤 Hồ Sơ Người Chơi
                         </button>
                     </div>
                 </div>
@@ -366,6 +413,49 @@
                         Chơi Lại
                     </button>
                 </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#121521] px-3.5 py-2.5 rounded-xl border border-slate-800 text-xs">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-slate-400">Skin Rắn:</span>
+                    <button type="button" data-snake-skin="neon-green" aria-pressed="true" onclick="setSnakeSkin('neon-green')" class="skin-option px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Neon</button>
+                    <button type="button" data-snake-skin="cyber-pink" aria-pressed="false" onclick="setSnakeSkin('cyber-pink')" class="skin-option px-2.5 py-1 rounded-lg bg-pink-500/20 text-pink-300 border border-pink-500/40">Cyber</button>
+                    <button type="button" data-snake-skin="custom" aria-pressed="false" onclick="setSnakeSkin('custom')" class="skin-option px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/40">Custom</button>
+                </div>
+                <label class="cursor-pointer px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-semibold">
+                    📁 Tải Ảnh Rắn
+                    <input id="snake-skin-upload" type="file" accept="image/*" class="hidden" aria-label="Tải ảnh skin rắn" onchange="handleSnakeImageUpload(event)">
+                </label>
+                <span id="snake-skin-status" class="w-full text-slate-400" role="status" aria-live="polite"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#121521] px-3.5 py-2.5 rounded-xl border border-slate-800 text-xs">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-slate-400">Map nền:</span>
+                    <button type="button" data-map-bg-mode="grid" aria-pressed="true" onclick="setMapBackgroundMode('grid', 'snake')" class="map-mode-option px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600">Lưới Mặc Định</button>
+                    <button type="button" data-map-bg-mode="custom" aria-pressed="false" onclick="setMapBackgroundMode('custom', 'snake')" class="map-mode-option px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/40">Ảnh Tải Lên</button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="flex items-center gap-1.5 text-slate-300">
+                        <span>Độ mờ:</span>
+                        <input id="snake-map-bg-opacity" type="range" min="15" max="100" value="45" class="map-bg-opacity-input w-20 accent-cyan-400 cursor-pointer" oninput="updateMapBackgroundOpacity(this.value)">
+                        <span class="map-bg-opacity-val font-arcade text-cyan-300 w-9 text-right">45%</span>
+                    </label>
+                    <label class="cursor-pointer px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-semibold">
+                        🖼️ Tải Ảnh Map
+                        <input id="snake-map-bg-upload" data-map-game="snake" type="file" accept="image/*" class="hidden" aria-label="Tải ảnh nền cho Rắn" onchange="handleMapBackgroundUpload(event)">
+                    </label>
+                </div>
+                <span id="snake-map-bg-status" class="map-bg-status w-full text-slate-400" role="status" aria-live="polite"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#121521] px-3.5 py-2.5 rounded-xl border border-slate-800 text-xs">
+                <label class="flex items-center gap-2 text-slate-300">
+                    <span>FPS hiệu ứng nền:</span>
+                    <input id="side-light-fps" type="range" min="30" max="120" step="1" value="60" class="w-36 accent-cyan-400 cursor-pointer" oninput="updateSideLightFps(this.value)">
+                    <span id="side-light-fps-value" class="font-arcade text-cyan-300 w-14 text-right">60 FPS</span>
+                </label>
+                <span class="text-slate-500">Tối đa theo tần số màn hình</span>
             </div>
 
             <!-- Khung Canvas Rắn -->
@@ -481,6 +571,40 @@
                 </div>
             </div>
 
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#121521] px-3.5 py-2.5 rounded-xl border border-slate-800 text-xs">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-slate-400">Skin Cầu:</span>
+                    <button type="button" data-ball-skin="plasma-core" aria-pressed="true" onclick="setBallSkin('plasma-core')" class="skin-option px-2.5 py-1 rounded-lg bg-pink-500/20 text-pink-300 border border-pink-500/40">Plasma</button>
+                    <button type="button" data-ball-skin="hyper-orb" aria-pressed="false" onclick="setBallSkin('hyper-orb')" class="skin-option px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40">Hyper</button>
+                    <button type="button" data-ball-skin="custom" aria-pressed="false" onclick="setBallSkin('custom')" class="skin-option px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/40">Custom</button>
+                </div>
+                <label class="cursor-pointer px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-semibold">
+                    📁 Tải Ảnh Cầu
+                    <input id="ball-skin-upload" type="file" accept="image/*" class="hidden" aria-label="Tải ảnh skin quả cầu" onchange="handleBallImageUpload(event)">
+                </label>
+                <span id="ball-skin-status" class="w-full text-slate-400" role="status" aria-live="polite"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#121521] px-3.5 py-2.5 rounded-xl border border-slate-800 text-xs">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-slate-400">Map nền:</span>
+                    <button type="button" data-map-bg-mode="grid" aria-pressed="true" onclick="setMapBackgroundMode('grid', 'breakout')" class="map-mode-option px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600">Lưới Mặc Định</button>
+                    <button type="button" data-map-bg-mode="custom" aria-pressed="false" onclick="setMapBackgroundMode('custom', 'breakout')" class="map-mode-option px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/40">Ảnh Tải Lên</button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="flex items-center gap-1.5 text-slate-300">
+                        <span>Độ mờ:</span>
+                        <input id="breakout-map-bg-opacity" type="range" min="15" max="100" value="45" class="map-bg-opacity-input w-20 accent-cyan-400 cursor-pointer" oninput="updateMapBackgroundOpacity(this.value)">
+                        <span class="map-bg-opacity-val font-arcade text-cyan-300 w-9 text-right">45%</span>
+                    </label>
+                    <label class="cursor-pointer px-3 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-semibold">
+                        🖼️ Tải Ảnh Map
+                        <input id="breakout-map-bg-upload" data-map-game="breakout" type="file" accept="image/*" class="hidden" aria-label="Tải ảnh nền cho Phá Gạch" onchange="handleMapBackgroundUpload(event)">
+                    </label>
+                </div>
+                <span id="breakout-map-bg-status" class="map-bg-status w-full text-slate-400" role="status" aria-live="polite"></span>
+            </div>
+
             <!-- Khung Canvas Phá Gạch -->
             <div class="relative rounded-2xl p-1.5 bg-gradient-to-b from-pink-500/30 to-purple-600/20 shadow-2xl">
                 <canvas id="breakout-canvas" class="w-full h-[380px] sm:h-[440px]"></canvas>
@@ -531,6 +655,27 @@
             </div>
 
             <div>
+                <span class="block text-xs font-arcade uppercase tracking-wider text-cyan-300 mb-2">Ảnh đại diện</span>
+                <div class="flex items-center gap-4">
+                    <div class="relative w-16 h-16 shrink-0 rounded-full overflow-hidden bg-gradient-to-tr from-pink-500 to-cyan-400 text-xl text-slate-950 font-bold flex items-center justify-center">
+                        <span id="profile-avatar-initial">?</span>
+                        <img id="profile-avatar-image" alt="" aria-hidden="true" class="hidden absolute inset-0 w-full h-full object-cover">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="cursor-pointer px-3 py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-semibold">
+                            Chọn ảnh
+                            <input id="player-avatar-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" aria-label="Chọn ảnh đại diện" onchange="handlePlayerAvatarUpload(event)">
+                        </label>
+                        <button type="button" onclick="resetPlayerAvatar()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+                            Bỏ ảnh
+                        </button>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1.5">PNG, JPG, WebP hoặc GIF; tối đa 5 MB. Ảnh được thu nhỏ và lưu trên thiết bị này.</p>
+                <p id="player-avatar-status" class="text-[11px] text-slate-400 mt-1" role="status" aria-live="polite"></p>
+            </div>
+
+            <div>
                 <label for="nickname-input" class="block text-xs font-arcade uppercase tracking-wider text-cyan-300 mb-2">
                     Biệt Danh Hiển Thị Trên Bảng Xếp Hạng
                 </label>
@@ -544,7 +689,7 @@
                     Đóng
                 </button>
                 <button onclick="savePlayerProfile()" class="btn-arcade px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-purple-500 hover:from-cyan-300 hover:to-purple-400 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20">
-                    LƯU BIỆT DANH
+                    LƯU HỒ SƠ
                 </button>
             </div>
         </div>
@@ -625,6 +770,7 @@
         const PROFILE_STORAGE_KEY = 'neon-arcade-player-profile';
         const DEFAULT_PLAYER_PROFILE = {
             nickname: '',
+            avatar: '',
             snakeBest: 0,
             breakoutBest: 0,
             breakoutLevel: 1,
@@ -640,6 +786,11 @@
                 const saved = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}');
                 return {
                     nickname: typeof saved.nickname === 'string' ? saved.nickname.slice(0, 18) : '',
+                    avatar: typeof saved.avatar === 'string'
+                        && saved.avatar.startsWith('data:image/jpeg;base64,')
+                        && saved.avatar.length <= 200000
+                        ? saved.avatar
+                        : '',
                     snakeBest: Number.isFinite(saved.snakeBest) ? Math.max(0, saved.snakeBest) : 0,
                     breakoutBest: Number.isFinite(saved.breakoutBest) ? Math.max(0, saved.breakoutBest) : 0,
                     breakoutLevel: Number.isFinite(saved.breakoutLevel) ? Math.max(1, saved.breakoutLevel) : 1,
@@ -793,6 +944,8 @@
         let auth = null;
         let currentUser = null;
         let playerProfile = loadPlayerProfile();
+        let pendingPlayerAvatar = playerProfile.avatar;
+        let playerAvatarUploadToken = 0;
         let allLeaderboardPlayers = [];
         let activeLeaderboardTab = 'snake';
 
@@ -800,6 +953,8 @@
         window.openProfileModal = openProfileModal;
         window.closeProfileModal = closeProfileModal;
         window.savePlayerProfile = savePlayerProfile;
+        window.handlePlayerAvatarUpload = handlePlayerAvatarUpload;
+        window.resetPlayerAvatar = resetPlayerAvatar;
         window.openLeaderboardModal = openLeaderboardModal;
         window.closeLeaderboardModal = closeLeaderboardModal;
         window.selectLeaderboardTab = selectLeaderboardTab;
@@ -949,29 +1104,156 @@
             const name = playerProfile.nickname || 'Khách';
             document.getElementById('player-nickname-display').textContent = name;
             document.getElementById('lb-footer-name').textContent = name;
-            document.getElementById('player-avatar').textContent = name.charAt(0).toUpperCase();
+            renderPlayerAvatar('player-avatar-image', 'player-avatar-initial', playerProfile.avatar, name);
+            renderPlayerAvatar('profile-avatar-image', 'profile-avatar-initial', pendingPlayerAvatar, name);
+        }
+
+        function renderPlayerAvatar(imageId, initialId, avatar, nickname) {
+            const image = document.getElementById(imageId);
+            const initial = document.getElementById(initialId);
+            initial.textContent = nickname.charAt(0).toUpperCase() || '?';
+            if (avatar) {
+                image.src = avatar;
+                image.classList.remove('hidden');
+                initial.classList.add('hidden');
+            } else {
+                image.removeAttribute('src');
+                image.classList.add('hidden');
+                initial.classList.remove('hidden');
+            }
         }
 
         function openProfileModal() {
             SFX.click();
+            playerAvatarUploadToken++;
+            pendingPlayerAvatar = playerProfile.avatar;
             document.getElementById('nickname-input').value = playerProfile.nickname;
+            renderPlayerAvatar('profile-avatar-image', 'profile-avatar-initial', pendingPlayerAvatar, playerProfile.nickname || 'Khách');
+            setPlayerAvatarStatus('');
             document.getElementById('modal-profile').classList.remove('hidden');
             setTimeout(() => document.getElementById('nickname-input').focus(), 80);
         }
 
         function closeProfileModal() {
             SFX.click();
+            playerAvatarUploadToken++;
+            pendingPlayerAvatar = playerProfile.avatar;
             document.getElementById('modal-profile').classList.add('hidden');
+        }
+
+        function setPlayerAvatarStatus(message, isError = false) {
+            const status = document.getElementById('player-avatar-status');
+            status.textContent = message;
+            status.classList.toggle('text-rose-400', isError);
+            status.classList.toggle('text-slate-400', !message);
+            status.classList.toggle('text-emerald-400', Boolean(message) && !isError);
+        }
+
+        function handlePlayerAvatarUpload(event) {
+            const input = event.currentTarget;
+            const file = input.files && input.files[0];
+            const uploadToken = ++playerAvatarUploadToken;
+            input.value = '';
+            if (!file) return;
+
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+            if (!allowedTypes.includes(file.type)) {
+                setPlayerAvatarStatus('Chỉ nhận ảnh PNG, JPG, WebP hoặc GIF.', true);
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                setPlayerAvatarStatus('Ảnh quá lớn. Vui lòng chọn ảnh tối đa 5 MB.', true);
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onerror = () => {
+                if (uploadToken === playerAvatarUploadToken) {
+                    setPlayerAvatarStatus('Không thể đọc tệp ảnh này.', true);
+                }
+            };
+            reader.onload = () => {
+                if (uploadToken !== playerAvatarUploadToken) return;
+                if (typeof reader.result !== 'string') {
+                    setPlayerAvatarStatus('Không thể đọc dữ liệu ảnh.', true);
+                    return;
+                }
+
+                const image = new Image();
+                image.onerror = () => {
+                    if (uploadToken === playerAvatarUploadToken) {
+                        setPlayerAvatarStatus('Tệp đã chọn không phải ảnh hợp lệ.', true);
+                    }
+                };
+                image.onload = () => {
+                    if (uploadToken !== playerAvatarUploadToken) return;
+                    if (!image.naturalWidth || !image.naturalHeight) {
+                        setPlayerAvatarStatus('Tệp đã chọn không phải ảnh hợp lệ.', true);
+                        return;
+                    }
+                    if (image.naturalWidth > 8192 || image.naturalHeight > 8192) {
+                        setPlayerAvatarStatus('Kích thước ảnh quá lớn để xử lý.', true);
+                        return;
+                    }
+
+                    const size = 256;
+                    const scale = Math.max(size / image.naturalWidth, size / image.naturalHeight);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const context = canvas.getContext('2d');
+                    if (!context) {
+                        setPlayerAvatarStatus('Trình duyệt không thể xử lý ảnh này.', true);
+                        return;
+                    }
+
+                    try {
+                        context.drawImage(
+                            image,
+                            (size - image.naturalWidth * scale) / 2,
+                            (size - image.naturalHeight * scale) / 2,
+                            image.naturalWidth * scale,
+                            image.naturalHeight * scale
+                        );
+                        pendingPlayerAvatar = canvas.toDataURL('image/jpeg', 0.82);
+                        renderPlayerAvatar(
+                            'profile-avatar-image',
+                            'profile-avatar-initial',
+                            pendingPlayerAvatar,
+                            document.getElementById('nickname-input').value.trim() || 'Khách'
+                        );
+                        setPlayerAvatarStatus('Ảnh đã chọn. Nhấn Lưu hồ sơ để áp dụng.');
+                    } catch (error) {
+                        console.error('Không thể xử lý ảnh đại diện:', error);
+                        setPlayerAvatarStatus('Không thể xử lý ảnh đã chọn.', true);
+                    }
+                };
+                image.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetPlayerAvatar() {
+            playerAvatarUploadToken++;
+            pendingPlayerAvatar = '';
+            renderPlayerAvatar(
+                'profile-avatar-image',
+                'profile-avatar-initial',
+                pendingPlayerAvatar,
+                document.getElementById('nickname-input').value.trim() || 'Khách'
+            );
+            setPlayerAvatarStatus('Ảnh đại diện sẽ được gỡ khi lưu hồ sơ.');
         }
 
         async function savePlayerProfile() {
             const nickname = document.getElementById('nickname-input').value.trim();
-            if (!nickname) {
+            if (!nickname && pendingPlayerAvatar === playerProfile.avatar) {
                 closeProfileModal();
                 return;
             }
             SFX.win();
-            playerProfile.nickname = nickname.slice(0, 18);
+            if (nickname) playerProfile.nickname = nickname.slice(0, 18);
+            playerProfile.avatar = pendingPlayerAvatar;
             persistPlayerProfile();
             updateProfileHeaderUI();
             closeProfileModal();
@@ -1140,7 +1422,6 @@
 
         let toastTimeout = null;
         function showNewRecordToast(gameLabel) {
-            SFX.win();
             const toast = document.getElementById('record-toast');
             document.getElementById('record-toast-text').textContent = `Kỷ lục mới (${gameLabel}) đã lên Bảng Xếp Hạng!`;
             toast.classList.remove('hidden');
@@ -1164,33 +1445,45 @@
         function initAudio() {
             if (!audioCtx) {
                 const AudioContextType = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextType) return;
+                if (!AudioContextType) {
+                    console.error('Trình duyệt không hỗ trợ Web Audio API.');
+                    return null;
+                }
                 audioCtx = new AudioContextType();
             }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
+            return audioCtx;
         }
 
         function playTone(freq, type = 'square', duration = 0.1, volume = 0.12, slideFreq = null) {
             if (!soundEnabled) return;
-            initAudio();
-            if (!audioCtx) return;
+            const context = initAudio();
+            if (!context) return;
 
-            const now = audioCtx.currentTime;
-            const oscillator = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            oscillator.type = type;
-            oscillator.frequency.setValueAtTime(freq, now);
-            if (slideFreq !== null) {
-                oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, slideFreq), now + duration);
+            const scheduleTone = () => {
+                if (!soundEnabled || context.state !== 'running') return;
+                const now = context.currentTime;
+                const oscillator = context.createOscillator();
+                const gain = context.createGain();
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(freq, now);
+                if (slideFreq !== null) {
+                    oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, slideFreq), now + duration);
+                }
+                gain.gain.setValueAtTime(volume, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                oscillator.connect(gain);
+                gain.connect(context.destination);
+                oscillator.start(now);
+                oscillator.stop(now + duration);
+            };
+
+            if (context.state === 'running') {
+                scheduleTone();
+            } else {
+                context.resume().then(scheduleTone).catch(error => {
+                    console.error('Không thể khởi động âm thanh:', error);
+                });
             }
-            gain.gain.setValueAtTime(volume, now);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-            oscillator.connect(gain);
-            gain.connect(audioCtx.destination);
-            oscillator.start(now);
-            oscillator.stop(now + duration);
         }
 
         const SFX = {
@@ -1208,6 +1501,11 @@
             },
             win() {
                 playTone(660, 'sine', 0.16, 0.12, 990);
+            },
+            matchStart() {
+                playTone(784, 'sine', 0.2, 0.2);
+                setTimeout(() => playTone(988, 'sine', 0.22, 0.2), 110);
+                setTimeout(() => playTone(1318, 'sine', 0.32, 0.2), 220);
             },
             gameover() {
                 playTone(360, 'sawtooth', 0.24, 0.1, 120);
@@ -1283,19 +1581,246 @@
         window.initSnakeGame = initSnakeGame;
         window.startSnakeLoop = startSnakeLoop;
         window.setSnakeDirection = setSnakeDirection;
+        window.setSnakeSkin = setSnakeSkin;
+        window.handleSnakeImageUpload = handleSnakeImageUpload;
+        window.setMapBackgroundMode = setMapBackgroundMode;
+        window.updateMapBackgroundOpacity = updateMapBackgroundOpacity;
+        window.handleMapBackgroundUpload = handleMapBackgroundUpload;
+        window.updateSideLightFps = updateSideLightFps;
         window.resetTTTBoard = resetTTTBoard;
         window.setTTTMode = setTTTMode;
         window.initBreakoutGame = initBreakoutGame;
         window.startBreakoutBall = startBreakoutBall;
+        window.setBallSkin = setBallSkin;
+        window.handleBallImageUpload = handleBallImageUpload;
 
         /* ==========================================================================
            2. ĐIỀU HƯỚNG GIỮA CÁC MÀN HÌNH (LOBBY & 3 GAMES)
            ========================================================================== */
         let currentView = 'lobby';
+        const lobbyCanvas = document.getElementById('lobby-background');
+        const lobbyContext = lobbyCanvas.getContext('2d');
+        const lobbyPoints = [];
+        const lobbySnow = Array.from({ length: 140 }, () => ({
+            x: Math.random(),
+            y: Math.random(),
+            speed: 0.025 + Math.random() * 0.055,
+            drift: (Math.random() - 0.5) * 0.018,
+            size: 0.7 + Math.random() * 1.8
+        }));
+        const lobbyReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let lobbyAnimationFrame = 0;
+        let lobbyLastFrame = 0;
+        let lobbyElapsed = 0;
+
+        function addLobbyPoint(x, y, z, color, size, revealAt) {
+            lobbyPoints.push({ x, y, z, color, size, revealAt });
+        }
+
+        function lobbyTreeRadius(height) {
+            const tier = (height * 5) % 1;
+            return 1.15 * (1 - height) * (0.62 + 0.38 * (1 - tier));
+        }
+
+        function createLobbyScene() {
+            for (let i = 0; i < 1050; i++) {
+                const height = Math.random() ** 0.85;
+                const angle = Math.random() * Math.PI * 2;
+                const radius = lobbyTreeRadius(height) * (1 - Math.random() ** 3 * 0.85);
+                const shade = Math.random();
+                const red = Math.round(15 + 35 * shade);
+                const green = Math.round(105 + 125 * shade);
+                const blue = Math.round(25 + 40 * shade);
+                addLobbyPoint(
+                    radius * Math.cos(angle),
+                    -1.2 + height * 2.5,
+                    radius * Math.sin(angle),
+                    `rgb(${red}, ${green}, ${blue})`,
+                    0.8 + Math.random() * 1.5,
+                    0.4 + height * 2.8 + Math.random() * 0.25
+                );
+            }
+
+            for (let i = 0; i < 360; i++) {
+                const height = 0.07 + (i / 359) * 0.83;
+                const angle = height * 5.5 * Math.PI * 2;
+                const radius = lobbyTreeRadius(height) * 1.04;
+                addLobbyPoint(
+                    radius * Math.cos(angle),
+                    -1.2 + height * 2.5,
+                    radius * Math.sin(angle),
+                    i % 3 === 0 ? '#ffd64a' : '#e62d32',
+                    1.2 + Math.random() * 0.8,
+                    3.4 + (height - 0.07) * 2.2
+                );
+            }
+
+            const baubleColors = ['#e62d32', '#ffcd46', '#4682ff', '#ff7dbe', '#ff9628', '#aa5ae6'];
+            for (let i = 0; i < 20; i++) {
+                const height = 0.08 + Math.random() * 0.77;
+                const angle = Math.random() * Math.PI * 2;
+                const radius = lobbyTreeRadius(height) * 0.97;
+                addLobbyPoint(
+                    radius * Math.cos(angle),
+                    -1.23 + height * 2.5,
+                    radius * Math.sin(angle),
+                    baubleColors[i % baubleColors.length],
+                    3.2,
+                    4.6 + i * 0.12
+                );
+            }
+
+            for (let i = 0; i < 70; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.sqrt(Math.random());
+                const edge = 1 - 0.58 * Math.abs((((angle - Math.PI / 2 + Math.PI / 5) % (Math.PI * 2 / 5)) - Math.PI / 5) / (Math.PI / 5));
+                if (radius > edge) continue;
+                addLobbyPoint(
+                    Math.cos(angle) * radius * 0.19,
+                    1.43 + Math.sin(angle) * radius * 0.19,
+                    (Math.random() - 0.5) * 0.08,
+                    '#ffdc72',
+                    1.5 + Math.random() * 1.2,
+                    4.2
+                );
+            }
+
+            const gifts = [
+                { angle: 200, distance: 1.2, size: [0.55, 0.42, 0.5], color: '#9664d2' },
+                { angle: 250, distance: 1.05, size: [0.42, 0.55, 0.42], color: '#3caa5a' },
+                { angle: 320, distance: 1.3, size: [0.6, 0.4, 0.5], color: '#e62d32' },
+                { angle: 10, distance: 1.2, size: [0.45, 0.35, 0.45], color: '#3c64e6' },
+                { angle: 80, distance: 1.25, size: [0.5, 0.45, 0.5], color: '#eb7828' },
+                { angle: 140, distance: 1.1, size: [0.38, 0.3, 0.38], color: '#e62d32' }
+            ];
+            gifts.forEach((gift, giftIndex) => {
+                const angle = gift.angle * Math.PI / 180;
+                for (let i = 0; i < 72; i++) {
+                    const face = Math.floor(Math.random() * 6);
+                    const point = [
+                        (Math.random() - 0.5) * gift.size[0],
+                        (Math.random() - 0.5) * gift.size[1],
+                        (Math.random() - 0.5) * gift.size[2]
+                    ];
+                    const axis = Math.floor(face / 2);
+                    point[axis] = (face % 2 ? 1 : -1) * gift.size[axis] / 2;
+                    const ribbon = Math.abs(point[0]) < 0.055 || Math.abs(point[2]) < 0.055;
+                    const x = point[0] * Math.cos(angle) + point[2] * Math.sin(angle);
+                    const z = -point[0] * Math.sin(angle) + point[2] * Math.cos(angle);
+                    addLobbyPoint(
+                        x + gift.distance * Math.cos(angle),
+                        -1.2 + gift.size[1] / 2 + point[1],
+                        z + gift.distance * Math.sin(angle),
+                        ribbon ? '#ffcd46' : gift.color,
+                        1.3,
+                        5.4 + giftIndex * 0.25 + Math.random() * 0.4
+                    );
+                }
+            });
+        }
+
+        function resizeLobbyCanvas() {
+            const bounds = document.getElementById('view-lobby').getBoundingClientRect();
+            if (!bounds.width || !bounds.height) return;
+            const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+            lobbyCanvas.width = Math.round(bounds.width * pixelRatio);
+            lobbyCanvas.height = Math.round(bounds.height * pixelRatio);
+            lobbyContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        }
+
+        function drawLobbyBackground(timestamp) {
+            lobbyAnimationFrame = 0;
+            if (document.hidden || currentView !== 'lobby') return;
+            if (lobbyLastFrame && timestamp - lobbyLastFrame < 1000 / 30) {
+                lobbyAnimationFrame = window.requestAnimationFrame(drawLobbyBackground);
+                return;
+            }
+
+            const delta = lobbyLastFrame ? Math.min((timestamp - lobbyLastFrame) / 1000, 0.05) : 0;
+            lobbyLastFrame = timestamp;
+            lobbyElapsed += delta;
+            const width = lobbyCanvas.clientWidth;
+            const height = lobbyCanvas.clientHeight;
+            if (!width || !height) return;
+
+            lobbyContext.clearRect(0, 0, width, height);
+            const bannerHeight = document.querySelector('.lobby-banner').offsetHeight;
+            const scale = Math.min(width * 0.34, bannerHeight * 0.65) / 2.6;
+            const centerX = width * 0.82;
+            const centerY = bannerHeight * 0.56;
+            const yaw = lobbyReducedMotion ? 0 : lobbyElapsed * 0.5;
+            const cosYaw = Math.cos(yaw);
+            const sinYaw = Math.sin(yaw);
+            const cosTilt = Math.cos(0.22);
+            const sinTilt = Math.sin(0.22);
+            const projected = [];
+
+            lobbyPoints.forEach(point => {
+                if (lobbyElapsed < point.revealAt) return;
+                const rotatedX = point.x * cosYaw + point.z * sinYaw;
+                const rotatedZ = -point.x * sinYaw + point.z * cosYaw;
+                const projectedY = point.y * cosTilt - rotatedZ * sinTilt;
+                const depth = point.y * sinTilt + rotatedZ * cosTilt;
+                const perspective = 8 / (9 - depth);
+                projected.push({
+                    x: centerX + rotatedX * scale * perspective,
+                    y: centerY - projectedY * scale * perspective,
+                    depth,
+                    color: point.color,
+                    size: point.size * perspective
+                });
+            });
+
+            projected.sort((a, b) => a.depth - b.depth);
+            projected.forEach(point => {
+                lobbyContext.globalAlpha = Math.min(0.95, 0.55 + (point.depth + 1.5) * 0.12);
+                lobbyContext.fillStyle = point.color;
+                lobbyContext.beginPath();
+                lobbyContext.arc(point.x, point.y, point.size, 0, Math.PI * 2);
+                lobbyContext.fill();
+            });
+
+            lobbyContext.globalAlpha = 0.55;
+            lobbyContext.fillStyle = '#e8f5ff';
+            lobbySnow.forEach(flake => {
+                lobbyContext.beginPath();
+                lobbyContext.arc(flake.x * width, flake.y * height, flake.size, 0, Math.PI * 2);
+                lobbyContext.fill();
+                if (!lobbyReducedMotion) {
+                    flake.y += flake.speed * delta;
+                    flake.x += flake.drift * delta;
+                    if (flake.y > 1.02) {
+                        flake.y = -0.02;
+                        flake.x = Math.random();
+                    }
+                    if (flake.x < -0.02) flake.x = 1.02;
+                    if (flake.x > 1.02) flake.x = -0.02;
+                }
+            });
+
+            lobbyContext.globalAlpha = 1;
+            if (!lobbyReducedMotion) {
+                lobbyAnimationFrame = window.requestAnimationFrame(drawLobbyBackground);
+            }
+        }
+
+        function startLobbyBackground() {
+            if (lobbyAnimationFrame || currentView !== 'lobby' || document.hidden) return;
+            lobbyAnimationFrame = window.requestAnimationFrame(drawLobbyBackground);
+        }
+
+        function stopLobbyBackground() {
+            if (lobbyAnimationFrame) window.cancelAnimationFrame(lobbyAnimationFrame);
+            lobbyAnimationFrame = 0;
+            lobbyLastFrame = 0;
+        }
 
         function switchView(viewName) {
-            SFX.click();
+            if (viewName === 'ttt') SFX.matchStart();
+            else SFX.click();
             currentView = viewName;
+            if (viewName !== 'lobby') stopLobbyBackground();
+            if (viewName !== 'snake') stopSideLightBackground();
 
             // Tạm dừng các vòng lặp game đang chạy nền
             pauseSnakeIfRunning();
@@ -1308,6 +1833,10 @@
 
             // Hiện section được chọn
             document.getElementById('view-' + viewName).classList.remove('hidden');
+            if (viewName === 'lobby') {
+                resizeLobbyCanvas();
+                startLobbyBackground();
+            }
 
             // Hiển thị nút quay về sảnh khi đang ở trong game
             const backBtn = document.getElementById('btn-back-lobby');
@@ -1323,6 +1852,7 @@
                 resizeSnakeCanvas();
                 if (!snakeState.initialized) initSnakeGame();
                 else drawSnake();
+                startSideLightBackground();
             } else if (viewName === 'ttt') {
                 renderTTTBoard();
             } else if (viewName === 'breakout') {
@@ -1338,6 +1868,310 @@
         const snakeCanvas = document.getElementById('snake-canvas');
         const snakeCtx = snakeCanvas.getContext('2d');
         const GRID_SIZE = 20; // Lưới 20x20 ô
+        const sideLightCanvas = document.getElementById('side-light-background');
+        const sideLightCtx = sideLightCanvas.getContext('2d');
+        const sideLightParticles = Array.from({ length: 2 }, () => Array.from({ length: 24 }, () => {
+            const colors = ['#9be8ff', '#c8a9ff', '#ffffff', '#72cfff'];
+            return {
+                x: Math.random(),
+                y: Math.random(),
+                vx: (Math.random() - 0.5) * 0.2,
+                vy: (Math.random() - 0.5) * 0.12,
+                size: 0.8 + Math.random() * 1.2,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                phase: Math.random() * Math.PI * 2
+            };
+        }));
+        const sideLightReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let sideLightTargetFps = 60;
+        let sideLightAnimationFrame = 0;
+        let sideLightLastFrame = 0;
+        let sideLightElapsed = 0;
+        let snakeSkinId = 'neon-green';
+        let customSnakeImg = null;
+        let customSnakePattern = null;
+        let customMapImg = null;
+        let mapBgMode = 'grid';
+        let mapBgOpacity = 0.45;
+
+        function resizeSideLightCanvas() {
+            const pixelRatio = 1;
+            sideLightCanvas.width = Math.round(window.innerWidth * pixelRatio);
+            sideLightCanvas.height = Math.round(window.innerHeight * pixelRatio);
+            sideLightCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        }
+
+        function updateSideLightFps(value) {
+            const requestedFps = Number(value);
+            if (!Number.isFinite(requestedFps)) {
+                throw new RangeError('FPS nền phải là một số từ 30 đến 120.');
+            }
+            sideLightTargetFps = Math.max(30, Math.min(120, Math.round(requestedFps)));
+            const label = document.getElementById('side-light-fps-value');
+            if (label) label.textContent = `${sideLightTargetFps} FPS`;
+        }
+
+        function drawSideLightBackground(timestamp) {
+            sideLightAnimationFrame = 0;
+            if (document.hidden || currentView !== 'snake') return;
+            if (sideLightLastFrame && timestamp - sideLightLastFrame < 1000 / sideLightTargetFps) {
+                sideLightAnimationFrame = window.requestAnimationFrame(drawSideLightBackground);
+                return;
+            }
+
+            const delta = sideLightLastFrame ? Math.min((timestamp - sideLightLastFrame) / 1000, 0.05) : 0;
+            sideLightLastFrame = timestamp;
+            sideLightElapsed += delta;
+            const width = sideLightCanvas.clientWidth;
+            const height = sideLightCanvas.clientHeight;
+            if (!width || !height) return;
+            sideLightCtx.setTransform(
+                sideLightCanvas.width / width, 0, 0, sideLightCanvas.height / height, 0, 0
+            );
+
+            const playArea = snakeCanvas.parentElement.getBoundingClientRect();
+            const leftEdge = Math.max(0, Math.min(width, playArea.left));
+            const rightEdge = Math.max(leftEdge, Math.min(width, playArea.right));
+            const gutters = [
+                { left: 0, right: leftEdge, index: 0 },
+                { left: rightEdge, right: width, index: 1 }
+            ];
+
+            sideLightCtx.clearRect(0, 0, width, height);
+            sideLightCtx.save();
+            sideLightCtx.beginPath();
+            sideLightCtx.rect(0, 0, leftEdge, height);
+            sideLightCtx.rect(rightEdge, 0, width - rightEdge, height);
+            sideLightCtx.clip();
+            sideLightCtx.globalCompositeOperation = 'source-over';
+
+            gutters.forEach(gutter => {
+                const gutterWidth = gutter.right - gutter.left;
+                if (gutterWidth < 2) return;
+                sideLightParticles[gutter.index].forEach(particle => {
+                    particle.x += particle.vx * delta;
+                    particle.y += particle.vy * delta;
+                    if (particle.x < 0) particle.x += 1;
+                    else if (particle.x > 1) particle.x -= 1;
+                    if (particle.y < 0) particle.y += 1;
+                    else if (particle.y > 1) particle.y -= 1;
+
+                    const x = gutter.left + particle.x * gutterWidth;
+                    const y = particle.y * height;
+                    sideLightCtx.globalAlpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(sideLightElapsed * 2 + particle.phase));
+                    sideLightCtx.fillStyle = particle.color;
+                    sideLightCtx.beginPath();
+                    sideLightCtx.arc(x, y, particle.size, 0, Math.PI * 2);
+                    sideLightCtx.fill();
+                });
+            });
+
+            sideLightCtx.restore();
+            if (!sideLightReducedMotion) {
+                sideLightAnimationFrame = window.requestAnimationFrame(drawSideLightBackground);
+            }
+        }
+
+        function startSideLightBackground() {
+            sideLightCanvas.classList.remove('hidden');
+            resizeSideLightCanvas();
+            if (!sideLightAnimationFrame && !document.hidden) {
+                sideLightAnimationFrame = window.requestAnimationFrame(drawSideLightBackground);
+            }
+        }
+
+        function stopSideLightBackground() {
+            if (sideLightAnimationFrame) window.cancelAnimationFrame(sideLightAnimationFrame);
+            sideLightAnimationFrame = 0;
+            sideLightLastFrame = 0;
+            sideLightCanvas.classList.add('hidden');
+        }
+
+        function setSkinButtons(selector, skinId) {
+            document.querySelectorAll(selector).forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.snakeSkin || button.dataset.ballSkin) === skinId);
+            });
+        }
+
+        function showInlineStatus(elementId, message, isError = false) {
+            const status = document.getElementById(elementId);
+            const mapStatusClass = status.classList.contains('map-bg-status') ? ' map-bg-status' : '';
+            status.textContent = message;
+            status.className = `w-full text-xs ${isError ? 'text-rose-400' : 'text-emerald-300'}${mapStatusClass}`;
+        }
+
+        function setMapStatus(message, isError = false) {
+            document.querySelectorAll('.map-bg-status').forEach(status => {
+                status.textContent = message;
+                status.className = `w-full text-xs ${isError ? 'text-rose-400' : 'text-emerald-300'} map-bg-status`;
+            });
+        }
+
+        function readUploadedImage(file, statusId, onLoaded) {
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showInlineStatus(statusId, 'Tệp đã chọn không phải là ảnh hợp lệ.', true);
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onerror = () => showInlineStatus(statusId, 'Không đọc được ảnh. Hãy thử chọn tệp khác.', true);
+            reader.onload = () => {
+                if (typeof reader.result !== 'string') {
+                    showInlineStatus(statusId, 'Không đọc được dữ liệu ảnh.', true);
+                    return;
+                }
+
+                const image = new Image();
+                image.onload = () => onLoaded(image);
+                image.onerror = () => showInlineStatus(statusId, 'Ảnh không hợp lệ hoặc không thể mở.', true);
+                image.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateMapBackgroundControls() {
+            document.querySelectorAll('[data-map-bg-mode]').forEach(button => {
+                button.setAttribute('aria-pressed', button.dataset.mapBgMode === mapBgMode);
+            });
+        }
+
+        function setMapBackgroundMode(mode, game = 'snake') {
+            if (!['grid', 'custom'].includes(mode)) {
+                setMapStatus('Chế độ nền không hợp lệ.', true);
+                return;
+            }
+            if (mode === 'custom' && !customMapImg) {
+                setMapStatus('Hãy tải ảnh map lên trước.');
+                const inputId = game === 'breakout' ? 'breakout-map-bg-upload' : 'snake-map-bg-upload';
+                document.getElementById(inputId).click();
+                return;
+            }
+
+            mapBgMode = mode;
+            updateMapBackgroundControls();
+            setMapStatus(mode === 'custom' ? 'Đang dùng ảnh map tải lên.' : 'Đang dùng nền lưới mặc định.');
+            redrawActiveGameMap();
+        }
+
+        function updateMapBackgroundOpacity(value) {
+            const parsedValue = Number(value);
+            const opacityPercent = Math.max(15, Math.min(100, Number.isFinite(parsedValue) ? parsedValue : 45));
+            mapBgOpacity = opacityPercent / 100;
+            document.querySelectorAll('.map-bg-opacity-input').forEach(input => {
+                input.value = opacityPercent;
+            });
+            document.querySelectorAll('.map-bg-opacity-val').forEach(label => {
+                label.textContent = `${opacityPercent}%`;
+            });
+            redrawActiveGameMap();
+        }
+
+        function handleMapBackgroundUpload(event) {
+            const input = event.currentTarget;
+            const game = input.dataset.mapGame;
+            const statusId = game === 'breakout' ? 'breakout-map-bg-status' : 'snake-map-bg-status';
+            const file = input.files && input.files[0];
+            readUploadedImage(file, statusId, image => {
+                customMapImg = image;
+                mapBgMode = 'custom';
+                updateMapBackgroundControls();
+                setMapStatus('Ảnh map đã tải lên và được áp dụng cho cả hai trò chơi.');
+                redrawActiveGameMap();
+            });
+            input.value = '';
+        }
+
+        function redrawActiveGameMap() {
+            if (currentView === 'snake' && snakeState.initialized) drawSnake();
+            else if (currentView === 'breakout' && boState.initialized) drawBreakout();
+        }
+
+        function drawCustomMapBackground(ctx, width, height, gridCount = 0) {
+            ctx.save();
+            if (width <= 0 || height <= 0) {
+                ctx.restore();
+                return;
+            }
+
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#06070a';
+            ctx.fillRect(0, 0, width, height);
+
+            if (mapBgMode === 'custom' && customMapImg) {
+                const imageRatio = customMapImg.width / customMapImg.height;
+                const canvasRatio = width / height;
+                let drawWidth = width;
+                let drawHeight = height;
+                let offsetX = 0;
+                let offsetY = 0;
+
+                if (imageRatio > canvasRatio) {
+                    drawWidth = height * imageRatio;
+                    offsetX = (width - drawWidth) / 2;
+                } else {
+                    drawHeight = width / imageRatio;
+                    offsetY = (height - drawHeight) / 2;
+                }
+
+                ctx.globalAlpha = mapBgOpacity;
+                ctx.drawImage(customMapImg, offsetX, offsetY, drawWidth, drawHeight);
+                ctx.globalAlpha = 0.25;
+                ctx.fillStyle = '#06070a';
+                ctx.fillRect(0, 0, width, height);
+            }
+
+            if (gridCount > 0) {
+                const cellWidth = width / gridCount;
+                const cellHeight = height / gridCount;
+                ctx.globalAlpha = 1;
+                ctx.strokeStyle = mapBgMode === 'custom'
+                    ? 'rgba(255, 255, 255, 0.09)'
+                    : 'rgba(0, 255, 102, 0.06)';
+                ctx.lineWidth = 1;
+                for (let i = 1; i < gridCount; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(i * cellWidth, 0);
+                    ctx.lineTo(i * cellWidth, height);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(0, i * cellHeight);
+                    ctx.lineTo(width, i * cellHeight);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function setSnakeSkin(skinId) {
+            if (!['neon-green', 'cyber-pink', 'custom'].includes(skinId)) return;
+            if (skinId === 'custom' && !customSnakePattern) {
+                showInlineStatus('snake-skin-status', 'Hãy tải ảnh lên trước khi chọn Custom.', true);
+                return;
+            }
+
+            snakeSkinId = skinId;
+            setSkinButtons('[data-snake-skin]', skinId);
+            showInlineStatus('snake-skin-status', `Đã chọn skin ${skinId === 'neon-green' ? 'Neon' : skinId === 'cyber-pink' ? 'Cyber' : 'Custom'}.`);
+            drawSnake();
+        }
+
+        function handleSnakeImageUpload(event) {
+            const input = event.currentTarget;
+            const file = input.files && input.files[0];
+            readUploadedImage(file, 'snake-skin-status', image => {
+                const pattern = snakeCtx.createPattern(image, 'repeat');
+                if (!pattern) {
+                    showInlineStatus('snake-skin-status', 'Không thể dùng ảnh này làm skin rắn.', true);
+                    return;
+                }
+                customSnakeImg = image;
+                customSnakePattern = pattern;
+                setSnakeSkin('custom');
+            });
+            input.value = '';
+        }
 
         let snakeState = {
             initialized: false,
@@ -1410,7 +2244,9 @@
         }
 
         function startSnakeLoop() {
-            SFX.click();
+            const isResume = snakeState.running && snakeState.paused;
+            if (isResume) SFX.click();
+            else SFX.matchStart();
             if (snakeState.gameover) {
                 initSnakeGame();
             }
@@ -1425,10 +2261,10 @@
 
         function toggleSnakePause() {
             if (!snakeState.running || snakeState.gameover) return;
-            SFX.click();
             if (snakeState.paused) {
                 startSnakeLoop();
             } else {
+                SFX.click();
                 snakeState.paused = true;
                 clearInterval(snakeState.timer);
                 document.getElementById('snake-pause-btn').textContent = 'Tiếp Tục';
@@ -1537,24 +2373,7 @@
             const w = snakeCanvas.width;
             const cell = w / GRID_SIZE;
 
-            // Xóa nền
-            snakeCtx.fillStyle = '#06070a';
-            snakeCtx.fillRect(0, 0, w, w);
-
-            // Vẽ lưới mờ
-            snakeCtx.strokeStyle = 'rgba(0, 255, 102, 0.06)';
-            snakeCtx.lineWidth = 1;
-            for (let i = 1; i < GRID_SIZE; i++) {
-                snakeCtx.beginPath();
-                snakeCtx.moveTo(i * cell, 0);
-                snakeCtx.lineTo(i * cell, w);
-                snakeCtx.stroke();
-
-                snakeCtx.beginPath();
-                snakeCtx.moveTo(0, i * cell);
-                snakeCtx.lineTo(w, i * cell);
-                snakeCtx.stroke();
-            }
+            drawCustomMapBackground(snakeCtx, w, w, GRID_SIZE);
 
             // Vẽ mồi phát sáng
             const fx = (snakeState.food.x + 0.5) * cell;
@@ -1571,13 +2390,36 @@
             // Vẽ thân rắn
             snakeState.snake.forEach((seg, index) => {
                 const isHead = index === 0;
-                snakeCtx.save();
-                snakeCtx.shadowBlur = isHead ? 15 : 8;
-                snakeCtx.shadowColor = isHead ? '#00f3ff' : '#00ff66';
-                snakeCtx.fillStyle = isHead ? '#00f3ff' : '#00ff66';
-
+                const cyberPink = snakeSkinId === 'cyber-pink';
                 const pad = isHead ? 1.5 : 2.5;
                 const radius = isHead ? 6 : 4;
+
+                if (snakeSkinId === 'custom' && customSnakePattern) {
+                    const cx = (seg.x + 0.5) * cell;
+                    const cy = (seg.y + 0.5) * cell;
+                    snakeCtx.save();
+                    snakeCtx.shadowColor = '#00f3ff';
+                    snakeCtx.shadowBlur = isHead ? 14 : 6;
+                    snakeCtx.fillStyle = customSnakePattern;
+                    snakeCtx.beginPath();
+                    snakeCtx.arc(cx, cy, cell * (isHead ? 0.44 : 0.38), 0, Math.PI * 2);
+                    snakeCtx.fill();
+                    snakeCtx.lineWidth = isHead ? 2 : 1;
+                    snakeCtx.strokeStyle = isHead ? '#00f3ff' : 'rgba(255, 255, 255, 0.45)';
+                    snakeCtx.stroke();
+                    snakeCtx.restore();
+                    return;
+                }
+
+                snakeCtx.save();
+                snakeCtx.shadowBlur = isHead ? 15 : 8;
+                snakeCtx.shadowColor = isHead
+                    ? (cyberPink ? '#ff8ac6' : '#00f3ff')
+                    : (cyberPink ? '#ff007f' : '#00ff66');
+                snakeCtx.fillStyle = isHead
+                    ? (cyberPink ? '#ff8ac6' : '#00f3ff')
+                    : (cyberPink ? '#ff007f' : '#00ff66');
+
                 roundRect(
                     snakeCtx,
                     seg.x * cell + pad,
@@ -1804,6 +2646,31 @@
            ========================================================================== */
         const boCanvas = document.getElementById('breakout-canvas');
         const boCtx = boCanvas.getContext('2d');
+        let ballSkinId = 'plasma-core';
+        let customBallImg = null;
+
+        function setBallSkin(skinId) {
+            if (!['plasma-core', 'hyper-orb', 'custom'].includes(skinId)) return;
+            if (skinId === 'custom' && !customBallImg) {
+                showInlineStatus('ball-skin-status', 'Hãy tải ảnh lên trước khi chọn Custom.', true);
+                return;
+            }
+
+            ballSkinId = skinId;
+            setSkinButtons('[data-ball-skin]', skinId);
+            showInlineStatus('ball-skin-status', `Đã chọn skin ${skinId === 'plasma-core' ? 'Plasma' : skinId === 'hyper-orb' ? 'Hyper' : 'Custom'}.`);
+            drawBreakout();
+        }
+
+        function handleBallImageUpload(event) {
+            const input = event.currentTarget;
+            const file = input.files && input.files[0];
+            readUploadedImage(file, 'ball-skin-status', image => {
+                customBallImg = image;
+                setBallSkin('custom');
+            });
+            input.value = '';
+        }
 
         let boState = {
             initialized: false,
@@ -1919,7 +2786,7 @@
         }
 
         function startBreakoutBall() {
-            SFX.click();
+            SFX.matchStart();
             if (boState.lives <= 0) {
                 initBreakoutGame(true);
             }
@@ -2083,8 +2950,7 @@
             const w = boCanvas.width;
             const h = boCanvas.height;
 
-            boCtx.fillStyle = '#06070a';
-            boCtx.fillRect(0, 0, w, h);
+            drawCustomMapBackground(boCtx, w, h);
 
             // Vẽ các viên gạch
             for (const brick of boState.bricks) {
@@ -2121,10 +2987,46 @@
 
             // Vẽ quả bóng
             const b = boState.ball;
+            if (ballSkinId === 'custom' && customBallImg) {
+                boCtx.save();
+                boCtx.shadowColor = '#00f3ff';
+                boCtx.shadowBlur = 14;
+                boCtx.beginPath();
+                boCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                boCtx.clip();
+                boCtx.drawImage(customBallImg, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+                boCtx.restore();
+
+                boCtx.save();
+                boCtx.strokeStyle = '#00f3ff';
+                boCtx.lineWidth = 1.5;
+                boCtx.beginPath();
+                boCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                boCtx.stroke();
+                boCtx.restore();
+                return;
+            }
+
             boCtx.save();
             boCtx.shadowBlur = 15;
-            boCtx.shadowColor = '#ff007f';
-            boCtx.fillStyle = '#ffffff';
+            if (ballSkinId === 'hyper-orb') {
+                boCtx.shadowColor = '#ffb000';
+                const gradient = boCtx.createRadialGradient(
+                    b.x - b.r * 0.3,
+                    b.y - b.r * 0.35,
+                    0,
+                    b.x,
+                    b.y,
+                    b.r * 1.2
+                );
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(0.45, '#ffe082');
+                gradient.addColorStop(1, '#f59e0b');
+                boCtx.fillStyle = gradient;
+            } else {
+                boCtx.shadowColor = '#ff007f';
+                boCtx.fillStyle = '#ffffff';
+            }
             boCtx.beginPath();
             boCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
             boCtx.fill();
@@ -2228,17 +3130,33 @@
 
         // Tự động điều chỉnh kích thước khi xoay màn hình / đổi cỡ cửa sổ
         window.addEventListener('resize', () => {
+            resizeLobbyCanvas();
             if (currentView === 'snake') {
                 resizeSnakeCanvas();
                 drawSnake();
+                resizeSideLightCanvas();
+                if (sideLightReducedMotion) drawSideLightBackground(performance.now());
             } else if (currentView === 'breakout') {
                 resizeBreakoutCanvas();
                 drawBreakout();
             }
         });
 
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                stopLobbyBackground();
+                stopSideLightBackground();
+            } else {
+                startLobbyBackground();
+                if (currentView === 'snake') startSideLightBackground();
+            }
+        });
+
         // Khởi chạy dữ liệu ban đầu khi tải trang
         window.onload = () => {
+            createLobbyScene();
+            resizeLobbyCanvas();
+            startLobbyBackground();
             initEmailAuthGate();
             updateProfileHeaderUI();
             updateLobbyStats();
