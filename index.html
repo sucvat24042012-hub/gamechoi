@@ -597,9 +597,19 @@
            0. KHỞI TẠO FIREBASE & ĐỒNG BỘ BẢNG XẾP HẠNG TRỰC TUYẾN
            ========================================================================== */
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config === 'undefined'
+        const FIREBASE_WEB_CONFIG = {
+            apiKey: "AIzaSyAzN9YKrnn11-36gDxJmiYgic-MAsmlwg",
+            authDomain: "gamechoi-arcade.firebaseapp.com",
+            projectId: "gamechoi-arcade",
+            storageBucket: "gamechoi-arcade.firebasestorage.app",
+            messagingSenderId: "361451866636",
+            appId: "1:361451866636:web:8bb3177c10bf9eb16d7c29",
+            measurementId: "G-WREEDR7VGC"
+        };
+        const injectedFirebaseConfig = typeof __firebase_config === 'undefined'
             ? null
             : (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config);
+        const firebaseConfig = FIREBASE_WEB_CONFIG || injectedFirebaseConfig;
 
         const PROFILE_STORAGE_KEY = 'neon-arcade-player-profile';
         const DEFAULT_PLAYER_PROFILE = {
