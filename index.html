@@ -140,19 +140,29 @@
         <section class="w-full max-w-sm rounded-2xl border border-cyan-500/30 bg-[#121521] p-6 shadow-2xl">
             <h1 id="auth-title" class="font-arcade text-2xl font-bold text-cyan-300">Đăng nhập</h1>
             <p id="auth-description" class="mt-2 text-sm text-slate-300">
-                Dùng email và mật khẩu để đồng bộ dữ liệu giữa các thiết bị. Không cần username riêng.
+                Đăng nhập bằng email và mật khẩu.
             </p>
             <form id="auth-form" class="mt-5 space-y-4">
-                <div>
-                    <label for="auth-email" class="mb-1 block text-sm text-slate-200">Email</label>
-                    <input id="auth-email" type="email" autocomplete="email" required
+                <div id="auth-identifier-wrap">
+                    <label for="auth-identifier" class="mb-1 block text-sm text-slate-200">Email</label>
+                    <input id="auth-identifier" type="email" autocomplete="email" required
                         class="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white outline-none focus:border-cyan-400">
+                </div>
+                <div id="auth-register-fields" class="hidden space-y-4">
+                    <div>
+                        <label for="auth-email" class="mb-1 block text-sm text-slate-200">Email</label>
+                        <input id="auth-email" type="email" autocomplete="email" required
+                            class="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white outline-none focus:border-cyan-400">
+                    </div>
                 </div>
                 <div>
                     <label for="auth-password" class="mb-1 block text-sm text-slate-200">Mật khẩu (ít nhất 8 ký tự)</label>
                     <input id="auth-password" type="password" minlength="8" autocomplete="current-password" required
                         class="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white outline-none focus:border-cyan-400">
                 </div>
+                <button id="auth-forgot-password" type="button" class="text-xs text-cyan-300 hover:text-cyan-200">
+                    Quên mật khẩu? Nhập email phía trên.
+                </button>
                 <div id="auth-confirm-wrap" class="hidden">
                     <label for="auth-password-confirm" class="mb-1 block text-sm text-slate-200">Nhập lại mật khẩu</label>
                     <input id="auth-password-confirm" type="password" minlength="8" autocomplete="new-password"
@@ -168,7 +178,8 @@
                 Chưa có tài khoản? Đăng ký
             </button>
             <p class="mt-4 text-xs leading-relaxed text-slate-500">
-                Phiên đăng nhập được nhớ 3 ngày trên thiết bị này. Thiết bị khác cần đăng nhập lại bằng email và mật khẩu.
+                Dùng email và mật khẩu để đăng nhập. Biệt danh trên bảng xếp hạng có thể đặt riêng trong hồ sơ.
+                Phiên đăng nhập được nhớ 3 ngày trên thiết bị này.
             </p>
         </section>
     </div>
@@ -590,7 +601,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserLocalPersistence, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, setPersistence, browserLocalPersistence, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot, collection, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         /* ==========================================================================
@@ -598,7 +609,7 @@
            ========================================================================== */
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
         const FIREBASE_WEB_CONFIG = {
-            apiKey: "AIzaSyAzN9YKrnn11-36gDxJmiYgic-MAsmlwg",
+            apiKey: "AIzaSyAzN9YKrnn11-36gDxjZMiYgic-MAsmlwg",
             authDomain: "gamechoi-arcade.firebaseapp.com",
             projectId: "gamechoi-arcade",
             storageBucket: "gamechoi-arcade.firebasestorage.app",
@@ -653,8 +664,15 @@
             const registering = mode === 'register';
             document.getElementById('auth-title').textContent = registering ? 'Tạo tài khoản' : 'Đăng nhập';
             document.getElementById('auth-description').textContent = registering
-                ? 'Đăng ký bằng email và mật khẩu. Không cần username riêng.'
-                : 'Đăng nhập bằng email và mật khẩu của bạn.';
+                ? 'Tạo tài khoản bằng email và mật khẩu.'
+                : 'Đăng nhập bằng email và mật khẩu.';
+            document.getElementById('auth-identifier-wrap').classList.toggle('hidden', registering);
+            document.getElementById('auth-identifier').disabled = registering;
+            document.getElementById('auth-identifier').required = !registering;
+            document.getElementById('auth-register-fields').classList.toggle('hidden', !registering);
+            document.getElementById('auth-email').disabled = !registering;
+            document.getElementById('auth-email').required = registering;
+            document.getElementById('auth-forgot-password').classList.toggle('hidden', registering);
             document.getElementById('auth-confirm-wrap').classList.toggle('hidden', !registering);
             document.getElementById('auth-password-confirm').required = registering;
             document.getElementById('auth-password').autocomplete = registering ? 'new-password' : 'current-password';
@@ -667,7 +685,17 @@
         function showEmailAuthError(message) {
             const errorElement = document.getElementById('auth-error');
             errorElement.textContent = message;
+            errorElement.classList.add('text-rose-400');
+            errorElement.classList.remove('text-emerald-400');
             errorElement.classList.remove('hidden');
+        }
+
+        function showEmailAuthSuccess(message) {
+            const messageElement = document.getElementById('auth-error');
+            messageElement.textContent = message;
+            messageElement.classList.remove('text-rose-400');
+            messageElement.classList.add('text-emerald-400');
+            messageElement.classList.remove('hidden');
         }
 
         function getEmailAuthErrorMessage(error) {
@@ -678,9 +706,13 @@
                 'auth/user-not-found': 'Không tìm thấy tài khoản với email này.',
                 'auth/wrong-password': 'Mật khẩu không chính xác.',
                 'auth/weak-password': 'Mật khẩu cần có ít nhất 8 ký tự.',
-                'auth/operation-not-allowed': 'Firebase chưa bật phương thức Email/Mật khẩu.'
+                'auth/operation-not-allowed': 'Firebase chưa bật phương thức Email/Mật khẩu.',
+                'auth/configuration-not-found': 'Firebase Authentication chưa được khởi tạo. Vào Firebase Console > Authentication > Get started, rồi bật Email/Password.',
+                'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'Firebase API key không hợp lệ. Kiểm tra key trong Firebase Project settings và quyền Identity Toolkit API.',
+                'auth/unauthorized-domain': 'Firebase chưa cho phép nguồn trang này. Mở bằng Live Server (localhost) và thêm localhost trong Authentication > Settings > Authorized domains.',
+                'auth/network-request-failed': 'Không kết nối được Firebase. Kiểm tra mạng và thử mở trang bằng Live Server.'
             };
-            return messages[error.code] || 'Không thể xác thực. Hãy kiểm tra kết nối và thử lại.';
+            return messages[error.code] || `Không thể xác thực (${error.code || 'lỗi không xác định'}). Hãy kiểm tra cấu hình và thử lại.`;
         }
 
         function initEmailAuthGate() {
@@ -694,12 +726,32 @@
                 setEmailAuthMode(authMode === 'login' ? 'register' : 'login');
             });
 
+            document.getElementById('auth-forgot-password').addEventListener('click', async () => {
+                errorElement.textContent = '';
+                errorElement.classList.add('hidden');
+                const identifier = document.getElementById('auth-identifier').value.trim();
+                if (!identifier || !identifier.includes('@')) {
+                    showEmailAuthError('Nhập email hợp lệ trước.');
+                    return;
+                }
+
+                try {
+                    await sendPasswordResetEmail(auth, identifier.toLowerCase());
+                    showEmailAuthSuccess('Hướng dẫn đặt lại mật khẩu đã được gửi nếu email này đã đăng ký.');
+                } catch (error) {
+                    console.error('Không thể gửi hướng dẫn đặt lại mật khẩu:', error);
+                    showEmailAuthError(error.code ? getEmailAuthErrorMessage(error) : (error.message || 'Không thể gửi email khôi phục.'));
+                }
+            });
+
             form.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 errorElement.textContent = '';
                 errorElement.classList.add('hidden');
 
-                const email = document.getElementById('auth-email').value.trim().toLowerCase();
+                const email = (authMode === 'register'
+                    ? document.getElementById('auth-email').value
+                    : document.getElementById('auth-identifier').value).trim().toLowerCase();
                 const password = document.getElementById('auth-password').value;
                 const confirm = document.getElementById('auth-password-confirm').value;
                 const submitButton = document.getElementById('auth-submit');
@@ -711,7 +763,6 @@
                     showEmailAuthError('Hai mật khẩu không khớp.');
                     return;
                 }
-
                 submitButton.disabled = true;
                 try {
                     if (!auth) throw new Error('Firebase Authentication chưa được khởi tạo.');
@@ -726,7 +777,12 @@
                     form.reset();
                 } catch (error) {
                     console.error('Lỗi đăng nhập hoặc đăng ký:', error);
-                    showEmailAuthError(error.code ? getEmailAuthErrorMessage(error) : 'Không thể lưu phiên đăng nhập trên thiết bị.');
+                    try {
+                        localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+                    } catch (storageError) {
+                        console.error('Không thể xóa thời hạn phiên đăng nhập lỗi:', storageError);
+                    }
+                    showEmailAuthError(error.code ? getEmailAuthErrorMessage(error) : (error.message || 'Không thể xác thực. Hãy thử lại.'));
                 } finally {
                     submitButton.disabled = false;
                 }
@@ -909,13 +965,13 @@
         }
 
         async function savePlayerProfile() {
-            const raw = document.getElementById('nickname-input').value.trim();
-            if (!raw) {
+            const nickname = document.getElementById('nickname-input').value.trim();
+            if (!nickname) {
                 closeProfileModal();
                 return;
             }
             SFX.win();
-            playerProfile.nickname = raw.slice(0, 18);
+            playerProfile.nickname = nickname.slice(0, 18);
             persistPlayerProfile();
             updateProfileHeaderUI();
             closeProfileModal();
