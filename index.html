@@ -128,6 +128,49 @@
             transform: translateY(-4px);
         }
 
+        .farm-stage {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            border: 1px solid rgba(132, 204, 22, 0.45);
+            border-radius: 1rem;
+            background: linear-gradient(#8fd4f4, #91c96e 68%, #5b8f3d);
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38), 0 0 28px rgba(132, 204, 22, 0.12);
+        }
+        #farm-canvas {
+            width: 100%;
+            height: min(68vh, 620px);
+            min-height: 360px;
+            outline: none;
+            cursor: crosshair;
+        }
+        #farm-canvas:focus-visible {
+            outline: 2px solid rgba(190, 242, 100, 0.9);
+            outline-offset: -3px;
+        }
+        body.farm-pointer-locked #farm-canvas { cursor: none; }
+        #farm-crosshair {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            z-index: 3;
+            width: 9px;
+            height: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 50%;
+            box-shadow: 0 0 5px #172554;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+        }
+        .farm-touch-btn {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        @media (max-width: 639px) {
+            #farm-canvas { height: 56vh; min-height: 320px; }
+        }
+
         /* Canvas khung hình game */
         canvas {
             display: block;
@@ -220,9 +263,13 @@
             <button id="auth-mode-toggle" type="button" class="mt-4 text-sm text-cyan-300 hover:text-cyan-200">
                 Chưa có tài khoản? Đăng ký
             </button>
+            <button id="auth-guest" type="button" onclick="startGuestSession()"
+                class="mt-4 w-full rounded-lg border border-slate-600 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-700">
+                Tiếp tục với tư cách khách
+            </button>
             <p class="mt-4 text-xs leading-relaxed text-slate-500">
                 Dùng email và mật khẩu để đăng nhập. Biệt danh trên bảng xếp hạng có thể đặt riêng trong hồ sơ.
-                Phiên đăng nhập được nhớ 3 ngày trên thiết bị này.
+                Phiên đăng nhập được nhớ 3 ngày trên thiết bị này. Tài khoản khách không được ghi lên bảng xếp hạng.
             </p>
         </section>
     </div>
@@ -253,6 +300,9 @@
                     </span>
                     <span id="player-nickname-display" class="max-w-[90px] sm:max-w-[130px] truncate">Khách</span>
                     <span class="text-[10px] text-purple-400">✎</span>
+                </button>
+                <button id="btn-open-auth" onclick="openAuthGate()" class="hidden btn-arcade px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 text-xs sm:text-sm">
+                    Đăng nhập / Đăng ký
                 </button>
 
                 <!-- Nút mở Bảng Xếp Hạng Online -->
@@ -321,7 +371,7 @@
                 </div>
             </div>
 
-            <!-- Danh sách 3 Mini-Games -->
+            <!-- Danh sách Mini-Games -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 
                 <!-- Card 1: Rắn Săn Mồi -->
@@ -387,6 +437,142 @@
                     </button>
                 </div>
 
+                <!-- Card 4: Khám phá -->
+                <div class="game-card rounded-2xl p-5 neon-border-cyan flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-2xl mb-4">
+                            🧭
+                        </div>
+                        <h3 class="font-arcade text-xl font-bold text-white mb-1.5">Khám phá</h3>
+                        <p class="text-slate-400 text-sm mb-5">
+                            Chọn anh hùng, săn quái hoặc thử sức với AI và bạn bè trong đấu trường neon.
+                        </p>
+                    </div>
+                    <button onclick="switchView('explore')" class="btn-arcade w-full py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-purple-500 hover:from-cyan-300 hover:to-purple-400 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20">
+                        KHÁM PHÁ ▶
+                    </button>
+                </div>
+
+                <!-- Card 5: Nông trại 3D -->
+                <div class="game-card rounded-2xl p-5 border border-lime-400/40 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-lime-500/15 border border-lime-400/40 flex items-center justify-center text-2xl mb-4">
+                            🌱
+                        </div>
+                        <h3 class="font-arcade text-xl font-bold text-white mb-1.5">Nông Trại 3D</h3>
+                        <p class="text-slate-400 text-sm mb-5">
+                            Khám phá nông trại góc nhìn thứ nhất, gieo hạt, tưới cây và thu hoạch bằng hiệu ứng 3D.
+                        </p>
+                    </div>
+                    <button onclick="switchView('farm')" class="btn-arcade w-full py-3 rounded-xl bg-gradient-to-r from-lime-500 to-emerald-500 hover:from-lime-400 hover:to-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-lime-500/20">
+                        VÀO NÔNG TRẠI ▶
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== GAME: KHÁM PHÁ ==================== -->
+        <section id="view-explore" class="hidden space-y-4">
+            <div class="rounded-2xl border border-cyan-500/30 bg-[#121521] p-4">
+                <h2 class="font-arcade text-xl font-bold text-cyan-300">🧭 KHÁM PHÁ — NEON ARENA</h2>
+                <p class="mt-1 text-sm text-slate-400">Chọn nhân vật, chế độ chơi và bước vào đấu trường.</p>
+            </div>
+            <iframe
+                id="explore-game-frame"
+                src="about:blank"
+                data-src="./explore-game.html"
+                title="Game Khám phá - Neon Arena"
+                class="h-[900px] min-h-[calc(100vh-8rem)] w-full rounded-2xl border border-cyan-500/30 bg-[#090a0f]"
+                loading="lazy"
+            ></iframe>
+        </section>
+
+        <!-- ==================== GAME: NÔNG TRẠI 3D ==================== -->
+        <section id="view-farm" class="hidden max-w-5xl mx-auto space-y-4">
+            <div class="rounded-2xl border border-lime-500/30 bg-[#121521] p-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-arcade text-xl font-bold text-lime-300">🌱 NÔNG TRẠI 3D</h2>
+                        <p class="mt-1 text-sm text-slate-400">Một cánh đồng lớn có 84 ô trồng; thời tiết thay đổi sau mỗi 5 phút.</p>
+                    </div>
+                    <div class="flex gap-2 text-xs font-arcade">
+                        <span class="rounded-lg border border-lime-500/30 bg-lime-950/50 px-3 py-2 text-lime-200">🌰 Hạt: <strong id="farm-seed-count">8</strong> <span id="farm-selected-seed">Củ cải</span></span>
+                        <span class="rounded-lg border border-amber-500/30 bg-amber-950/40 px-3 py-2 text-amber-200">🧺 Nông sản: <strong id="farm-harvest-count">0</strong></span>
+                        <span class="rounded-lg border border-yellow-500/30 bg-yellow-950/40 px-3 py-2 text-yellow-200">🪙 Tiền: <strong id="farm-coins">100</strong></span>
+                        <span id="farm-wheel-hud" class="hidden rounded-lg border border-fuchsia-500/30 bg-fuchsia-950/40 px-3 py-2 text-fuchsia-200"></span>
+                        <span class="rounded-lg border border-violet-500/30 bg-violet-950/40 px-3 py-2 text-violet-200">🧴 <strong id="farm-spray-tool">Không chọn</strong></span>
+                        <span class="rounded-lg border border-sky-500/30 bg-sky-950/40 px-3 py-2 text-sky-200" title="Thời tiết thay đổi sau mỗi 5 phút">🌦️ <strong id="farm-weather">Đang chuẩn bị</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="farm-stage">
+                <canvas id="farm-canvas" tabindex="0" aria-label="Nông trại 3D. Bấm vào cảnh để khóa con trỏ chuột, điều khiển bằng WASD và xoay góc nhìn bằng chuột."></canvas>
+                <div id="farm-crosshair" aria-hidden="true"></div>
+                <div class="pointer-events-none absolute left-3 top-3 z-10 rounded-xl border border-white/25 bg-slate-950/60 px-3 py-2 text-xs text-white shadow-lg backdrop-blur">
+                    <div class="font-arcade font-bold text-lime-200">NÔNG TRẠI</div>
+                    <div id="farm-status" class="mt-1 max-w-[230px]" role="status" aria-live="polite">Đang chuẩn bị thế giới 3D…</div>
+                </div>
+                <div class="pointer-events-none absolute bottom-3 left-1/2 z-10 w-[min(90%,420px)] -translate-x-1/2 rounded-xl border border-white/20 bg-slate-950/65 px-3 py-2 text-center text-xs text-white shadow-lg backdrop-blur">
+                    <span id="farm-interaction-prompt">Đi đến gần cánh đồng và hướng tâm ngắm vào một ô đất.</span>
+                </div>
+                <div id="farm-load-error" class="hidden absolute inset-0 z-20 flex items-center justify-center bg-slate-950/90 p-6 text-center text-sm text-rose-200" role="alert"></div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-800 bg-[#121521] p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <p class="font-bold text-amber-200">🎒 Túi đồ: <span id="farm-storage-count">0/112 ô</span></p>
+                    <p id="farm-held-item" class="text-lime-200">Đang cầm: Không có</p>
+                    <button id="farm-storage-toggle" type="button" class="rounded-lg border border-slate-600 px-3 py-1.5 text-slate-200 hover:bg-slate-800" aria-expanded="false">Hiện 100 ô thêm (G)</button>
+                </div>
+                <div id="farm-storage-slots" class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-12" aria-label="Các ô chứa nông sản"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-[#121521] p-3 text-xs text-slate-300">
+                <p>WASD di chuyển • G hiện/ẩn 100 ô túi đồ • Nhấp ô có đồ để cầm • Bấm vào cảnh để xoay camera • Nhắm NPC/ô đất rồi nhấn E.</p>
+                <button id="farm-interact-button" class="btn-arcade rounded-xl border border-lime-400/40 bg-lime-500/15 px-4 py-2 font-bold text-lime-200 hover:bg-lime-500/25">E • TƯƠNG TÁC</button>
+            </div>
+
+            <div class="grid max-w-[250px] grid-cols-3 gap-2 mx-auto sm:hidden" aria-label="Điều khiển di chuyển">
+                <span></span>
+                <button type="button" data-farm-key="KeyW" class="farm-touch-btn dpad-btn h-12 rounded-xl text-lg font-bold text-lime-200">▲</button>
+                <span></span>
+                <button type="button" data-farm-key="KeyA" class="farm-touch-btn dpad-btn h-12 rounded-xl text-lg font-bold text-lime-200">◀</button>
+                <button type="button" data-farm-key="KeyS" class="farm-touch-btn dpad-btn h-12 rounded-xl text-lg font-bold text-lime-200">▼</button>
+                <button type="button" data-farm-key="KeyD" class="farm-touch-btn dpad-btn h-12 rounded-xl text-lg font-bold text-lime-200">▶</button>
+            </div>
+
+            <div id="farm-shop-panel" class="hidden fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-slate-950/80 p-4 pt-20" role="dialog" aria-modal="true" aria-labelledby="farm-shop-title">
+                <div class="max-h-[calc(100vh-6rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-lime-400/40 bg-[#121521] p-5 shadow-2xl shadow-black/60">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h3 id="farm-shop-title" class="font-arcade text-xl font-bold text-lime-200"></h3>
+                            <p id="farm-shop-intro" class="mt-2 text-sm text-slate-300"></p>
+                        </div>
+                        <button id="farm-shop-close" type="button" class="rounded-lg border border-slate-600 px-3 py-2 text-slate-200 hover:bg-slate-800" aria-label="Đóng cửa hàng">Đóng ✕</button>
+                    </div>
+                    <p class="mt-3 text-sm font-bold text-yellow-200">🪙 Số dư: <span id="farm-shop-balance">0</span></p>
+                    <p id="farm-shop-feedback" class="mt-2 min-h-5 text-sm text-lime-200" role="status" aria-live="polite"></p>
+                    <div id="farm-shop-produce" class="hidden mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-4">
+                        <p id="farm-produce-inventory" class="text-sm text-amber-100"></p>
+                        <button id="farm-sell-produce" type="button" class="mt-3 rounded-lg bg-amber-400 px-4 py-2 font-bold text-slate-950 hover:bg-amber-300">Bán toàn bộ nông sản</button>
+                        <div class="mt-5 rounded-xl border border-fuchsia-400/30 bg-slate-950/50 p-4 text-center">
+                            <p class="font-bold text-fuchsia-200">🎡 Vòng quay giá bán</p>
+                            <p class="mt-1 text-xs text-slate-300">Mỗi lượt 300 xu • hệ số áp dụng 30 giây cho lần bán • 12 phần thưởng từ ×0,5 đến ×11</p>
+                            <div class="relative mx-auto mt-4 h-56 w-56">
+                                <div id="farm-sell-wheel" class="absolute inset-0 rounded-full border-4 border-amber-200 shadow-lg shadow-fuchsia-500/20" role="img" aria-label="Vòng quay hệ số giá bán"></div>
+                                <div class="absolute left-1/2 top-[-7px] z-10 -translate-x-1/2 border-x-[12px] border-t-[22px] border-x-transparent border-t-white drop-shadow"></div>
+                                <div id="farm-wheel-labels" class="pointer-events-none absolute inset-0"></div>
+                                <div class="absolute left-1/2 top-1/2 z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-amber-200 bg-slate-950 text-xs font-bold text-white">🎡</div>
+                            </div>
+                            <p id="farm-wheel-status" class="mt-3 text-sm text-fuchsia-100">Chưa quay • cần 300 xu</p>
+                            <button id="farm-spin-wheel" type="button" class="mt-2 rounded-lg bg-fuchsia-400 px-4 py-2 font-bold text-slate-950 hover:bg-fuchsia-300 disabled:cursor-not-allowed disabled:opacity-50">Quay • 300 xu</button>
+                        </div>
+                    </div>
+                    <div id="farm-shop-seeds" class="mt-4 grid gap-2 sm:grid-cols-2"></div>
+                    <div id="farm-shop-tools" class="hidden mt-4 grid gap-2 sm:grid-cols-2"></div>
+                </div>
             </div>
         </section>
 
@@ -676,12 +862,12 @@
             </div>
 
             <div>
-                <label for="nickname-input" class="block text-xs font-arcade uppercase tracking-wider text-cyan-300 mb-2">
+                <label id="nickname-label" for="nickname-input" class="block text-xs font-arcade uppercase tracking-wider text-cyan-300 mb-2">
                     Biệt Danh Hiển Thị Trên Bảng Xếp Hạng
                 </label>
                 <input id="nickname-input" type="text" maxlength="18" placeholder="Nhập tên của bạn (VD: ProGamerVN)..."
                     class="w-full px-4 py-3 rounded-xl bg-[#090a0f] border border-cyan-500/40 focus:border-cyan-400 focus:outline-none text-white text-sm" />
-                <p class="text-[11px] text-slate-500 mt-1.5">Tối đa 18 ký tự. Tên này sẽ xuất hiện công khai trên BXH Online.</p>
+                <p id="nickname-description" class="text-[11px] text-slate-500 mt-1.5">Tối đa 18 ký tự. Tên này sẽ xuất hiện công khai trên BXH Online.</p>
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-1">
@@ -747,7 +933,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, setPersistence, browserLocalPersistence, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot, collection, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         /* ==========================================================================
            0. KHỞI TẠO FIREBASE & ĐỒNG BỘ BẢNG XẾP HẠNG TRỰC TUYẾN
@@ -778,12 +964,26 @@
         };
         const AUTH_SESSION_STORAGE_KEY = 'neon-arcade-auth-expires-at';
         const AUTH_SESSION_DURATION_MS = 3 * 24 * 60 * 60 * 1000;
+        const GUEST_SESSION_STORAGE_KEY = 'neon-arcade-guest-session';
+        const GUEST_PROFILE_STORAGE_KEY = 'neon-arcade-guest-profile';
+        let isGuestSession = false;
         let authMode = 'login';
         let authPersistenceReady = Promise.resolve();
 
-        function loadPlayerProfile() {
+        function loadGuestSession() {
             try {
-                const saved = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}');
+                return sessionStorage.getItem(GUEST_SESSION_STORAGE_KEY) === 'true';
+            } catch (error) {
+                console.error('Không thể đọc phiên khách trên thiết bị:', error);
+                return false;
+            }
+        }
+
+        isGuestSession = loadGuestSession();
+
+        function loadPlayerProfile(storageKey = PROFILE_STORAGE_KEY) {
+            try {
+                const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
                 return {
                     nickname: typeof saved.nickname === 'string' ? saved.nickname.slice(0, 18) : '',
                     avatar: typeof saved.avatar === 'string'
@@ -804,7 +1004,8 @@
 
         function persistPlayerProfile() {
             try {
-                localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(playerProfile));
+                const storageKey = isGuestSession ? GUEST_PROFILE_STORAGE_KEY : PROFILE_STORAGE_KEY;
+                localStorage.setItem(storageKey, JSON.stringify(playerProfile));
             } catch (error) {
                 console.error('Không thể lưu hồ sơ trên thiết bị:', error);
             }
@@ -914,6 +1115,19 @@
                     showEmailAuthError('Hai mật khẩu không khớp.');
                     return;
                 }
+                const wasGuestSession = isGuestSession;
+                if (wasGuestSession) {
+                    try {
+                        sessionStorage.removeItem(GUEST_SESSION_STORAGE_KEY);
+                    } catch (error) {
+                        console.error('Không thể kết thúc phiên khách:', error);
+                        showEmailAuthError('Không thể chuyển từ phiên khách sang tài khoản.');
+                        return;
+                    }
+                    isGuestSession = false;
+                    playerProfile = loadPlayerProfile();
+                    pendingPlayerAvatar = playerProfile.avatar;
+                }
                 submitButton.disabled = true;
                 try {
                     if (!auth) throw new Error('Firebase Authentication chưa được khởi tạo.');
@@ -928,6 +1142,18 @@
                     form.reset();
                 } catch (error) {
                     console.error('Lỗi đăng nhập hoặc đăng ký:', error);
+                    if (wasGuestSession) {
+                        isGuestSession = true;
+                        playerProfile = loadPlayerProfile(GUEST_PROFILE_STORAGE_KEY);
+                        pendingPlayerAvatar = playerProfile.avatar;
+                        try {
+                            sessionStorage.setItem(GUEST_SESSION_STORAGE_KEY, 'true');
+                        } catch (storageError) {
+                            console.error('Không thể khôi phục phiên khách:', storageError);
+                        }
+                        updateProfileHeaderUI();
+                        updateAllScoreDisplays();
+                    }
                     try {
                         localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
                     } catch (storageError) {
@@ -943,7 +1169,12 @@
         let db = null;
         let auth = null;
         let currentUser = null;
-        let playerProfile = loadPlayerProfile();
+        let resolveArcadeAuthReady;
+        let arcadeAuthReadyResolved = false;
+        const arcadeAuthReady = new Promise(resolve => {
+            resolveArcadeAuthReady = resolve;
+        });
+        let playerProfile = loadPlayerProfile(isGuestSession ? GUEST_PROFILE_STORAGE_KEY : PROFILE_STORAGE_KEY);
         let pendingPlayerAvatar = playerProfile.avatar;
         let playerAvatarUploadToken = 0;
         let allLeaderboardPlayers = [];
@@ -958,16 +1189,86 @@
         window.openLeaderboardModal = openLeaderboardModal;
         window.closeLeaderboardModal = closeLeaderboardModal;
         window.selectLeaderboardTab = selectLeaderboardTab;
+        window.startGuestSession = startGuestSession;
+        window.openAuthGate = openAuthGate;
+        window.neonArcadeGameSave = {
+            async identity() {
+                await arcadeAuthReady;
+                return {
+                    uid: !isGuestSession && db && currentUser ? currentUser.uid : null,
+                    guest: isGuestSession
+                };
+            },
+            async load() {
+                await arcadeAuthReady;
+                if (isGuestSession || !db || !currentUser) return { uid: null, state: null };
+                const uid = currentUser.uid;
+                const saveRef = doc(db, 'artifacts', appId, 'users', uid, 'game_saves', 'explore-game');
+                const snapshot = await getDoc(saveRef);
+                return {
+                    uid,
+                    state: snapshot.exists() ? snapshot.data().state || null : null
+                };
+            },
+            async save(uid, state) {
+                await arcadeAuthReady;
+                if (isGuestSession || !db || !currentUser || currentUser.uid !== uid) {
+                    throw new Error('Tài khoản arcade đã đổi hoặc chưa đăng nhập; không thể đồng bộ bản lưu.');
+                }
+                const saveRef = doc(db, 'artifacts', appId, 'users', uid, 'game_saves', 'explore-game');
+                await setDoc(saveRef, { uid, state, updatedAt: Date.now() }, { merge: true });
+            }
+        };
+
+        function settleArcadeAuthReady() {
+            if (arcadeAuthReadyResolved) return;
+            arcadeAuthReadyResolved = true;
+            resolveArcadeAuthReady();
+        }
 
         function showEmailAuthGate() {
             document.getElementById('auth-gate').classList.remove('hidden');
             setEmailAuthMode('login');
         }
 
+        async function startGuestSession() {
+            const errorElement = document.getElementById('auth-error');
+            errorElement.textContent = '';
+            errorElement.classList.add('hidden');
+            try {
+                if (auth && auth.currentUser) await signOut(auth);
+                sessionStorage.setItem(GUEST_SESSION_STORAGE_KEY, 'true');
+            } catch (error) {
+                console.error('Không thể bắt đầu phiên khách:', error);
+                showEmailAuthError('Không thể bắt đầu phiên khách. Hãy thử lại.');
+                return;
+            }
+
+            isGuestSession = true;
+            currentUser = null;
+            allLeaderboardPlayers = [];
+            playerProfile = loadPlayerProfile(GUEST_PROFILE_STORAGE_KEY);
+            pendingPlayerAvatar = playerProfile.avatar;
+            document.getElementById('auth-gate').classList.add('hidden');
+            document.getElementById('auth-status-text').textContent = 'Khách - không xuất hiện trên BXH';
+            document.getElementById('auth-uid-text').textContent = 'Khách';
+            updateProfileHeaderUI();
+            updateAllScoreDisplays();
+            renderLeaderboardList();
+        }
+
+        function openAuthGate() {
+            document.getElementById('auth-error').textContent = '';
+            document.getElementById('auth-error').classList.add('hidden');
+            setEmailAuthMode('login');
+            document.getElementById('auth-gate').classList.remove('hidden');
+        }
+
         async function initFirebaseSystem() {
             if (!firebaseConfig) {
                 document.getElementById('auth-status-text').textContent = 'Chế độ ngoại tuyến';
                 document.getElementById('auth-gate').classList.add('hidden');
+                settleArcadeAuthReady();
                 return;
             }
             try {
@@ -977,19 +1278,40 @@
                 authPersistenceReady = setPersistence(auth, browserLocalPersistence);
                 await authPersistenceReady;
                 onAuthStateChanged(auth, user => {
-                    void handleFirebaseAuthState(user);
+                    void handleFirebaseAuthState(user)
+                        .catch(error => console.error('Không thể cập nhật trạng thái tài khoản:', error))
+                        .finally(settleArcadeAuthReady);
                 });
             } catch (err) {
                 console.error('Lỗi kết nối hệ thống trực tuyến:', err);
                 document.getElementById('auth-status-text').textContent = 'Lỗi kết nối';
                 showEmailAuthGate();
                 showEmailAuthError('Không thể kết nối Firebase. Hãy kiểm tra cấu hình và kết nối mạng.');
+                settleArcadeAuthReady();
             }
         }
 
         async function handleFirebaseAuthState(user) {
+            if (isGuestSession && user) {
+                try {
+                    await signOut(auth);
+                } catch (error) {
+                    console.error('Không thể kết thúc phiên đăng nhập khi đang chơi khách:', error);
+                    showEmailAuthError('Không thể kết thúc phiên tài khoản để vào chế độ khách.');
+                }
+                return;
+            }
             if (!user) {
                 currentUser = null;
+                if (isGuestSession) {
+                    document.getElementById('auth-status-text').textContent = 'Khách - không xuất hiện trên BXH';
+                    document.getElementById('auth-uid-text').textContent = 'Khách';
+                    document.getElementById('auth-gate').classList.add('hidden');
+                    updateProfileHeaderUI();
+                    updateAllScoreDisplays();
+                    renderLeaderboardList();
+                    return;
+                }
                 document.getElementById('auth-status-text').textContent = 'Chưa đăng nhập';
                 showEmailAuthGate();
                 return;
@@ -1019,6 +1341,16 @@
             }
 
             const isNewUser = !currentUser || currentUser.uid !== user.uid;
+            if (isGuestSession) {
+                isGuestSession = false;
+                playerProfile = loadPlayerProfile();
+                pendingPlayerAvatar = playerProfile.avatar;
+                try {
+                    sessionStorage.removeItem(GUEST_SESSION_STORAGE_KEY);
+                } catch (error) {
+                    console.error('Không thể xóa trạng thái phiên khách:', error);
+                }
+            }
             currentUser = user;
             document.getElementById('auth-gate').classList.add('hidden');
             document.getElementById('auth-status-text').textContent = 'Đã kết nối trực tuyến';
@@ -1067,7 +1399,7 @@
         }
 
         async function syncScoreToCloud(isNewRecord = false, gameLabel = '') {
-            if (!db || !currentUser) return;
+            if (isGuestSession || !db || !currentUser) return;
             try {
                 const playerDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'arcade_leaderboard', currentUser.uid);
                 const mergedProfile = await runTransaction(db, async transaction => {
@@ -1101,9 +1433,10 @@
         }
 
         function updateProfileHeaderUI() {
-            const name = playerProfile.nickname || 'Khách';
+            const name = isGuestSession ? 'Khách' : (playerProfile.nickname || 'Khách');
             document.getElementById('player-nickname-display').textContent = name;
             document.getElementById('lb-footer-name').textContent = name;
+            document.getElementById('btn-open-auth').classList.toggle('hidden', !isGuestSession);
             renderPlayerAvatar('player-avatar-image', 'player-avatar-initial', playerProfile.avatar, name);
             renderPlayerAvatar('profile-avatar-image', 'profile-avatar-initial', pendingPlayerAvatar, name);
         }
@@ -1128,6 +1461,12 @@
             playerAvatarUploadToken++;
             pendingPlayerAvatar = playerProfile.avatar;
             document.getElementById('nickname-input').value = playerProfile.nickname;
+            document.getElementById('nickname-label').textContent = isGuestSession
+                ? 'Biệt Danh Trên Thiết Bị'
+                : 'Biệt Danh Hiển Thị Trên Bảng Xếp Hạng';
+            document.getElementById('nickname-description').textContent = isGuestSession
+                ? 'Hồ sơ khách chỉ lưu trên thiết bị này và không xuất hiện trên BXH.'
+                : 'Tối đa 18 ký tự. Tên này sẽ xuất hiện công khai trên BXH Online.';
             renderPlayerAvatar('profile-avatar-image', 'profile-avatar-initial', pendingPlayerAvatar, playerProfile.nickname || 'Khách');
             setPlayerAvatarStatus('');
             document.getElementById('modal-profile').classList.remove('hidden');
@@ -1262,9 +1601,11 @@
 
         function openLeaderboardModal(defaultTab = null) {
             SFX.click();
-            document.getElementById('lb-status').textContent = currentUser
-                ? 'Đồng bộ thời gian thực toàn bộ người chơi'
-                : 'Ngoại tuyến: chỉ hiển thị thành tích trên thiết bị này';
+            document.getElementById('lb-status').textContent = isGuestSession
+                ? 'Chế độ khách: thành tích không được ghi lên BXH'
+                : currentUser
+                    ? 'Đồng bộ thời gian thực toàn bộ người chơi'
+                    : 'Ngoại tuyến: chỉ hiển thị thành tích trên thiết bị này';
             if (defaultTab) {
                 activeLeaderboardTab = defaultTab;
             }
@@ -1326,16 +1667,20 @@
 
             const isOnline = Boolean(currentUser);
             const playerId = isOnline ? currentUser.uid : 'local-player';
-            const players = isOnline
+            const players = isGuestSession
+                ? []
+                : isOnline
                 ? allLeaderboardPlayers
                 : [{
                     id: 'local-player',
                     ...playerProfile,
                     updatedAt: Date.now()
                 }];
-            const offlineNotice = isOnline
-                ? ''
-                : '<div class="mb-3 text-center text-xs text-amber-300">Ngoại tuyến: chỉ hiển thị thành tích trên thiết bị này.</div>';
+            const offlineNotice = isGuestSession
+                ? '<div class="mb-3 text-center text-xs text-amber-300">Bạn đang chơi với tư cách khách. Thành tích khách không hiển thị trên BXH.</div>'
+                : isOnline
+                    ? ''
+                    : '<div class="mb-3 text-center text-xs text-amber-300">Ngoại tuyến: chỉ hiển thị thành tích trên thiết bị này.</div>';
 
             // Lọc & sắp xếp trong bộ nhớ JS theo từng tab trò chơi
             const sorted = [...players]
@@ -1351,8 +1696,10 @@
                 });
 
             // Tìm thứ hạng của người chơi hiện tại
-            const myIndex = sorted.findIndex(p => p.id === playerId);
-            if (myIndex !== -1) {
+            const myIndex = isGuestSession ? -1 : sorted.findIndex(p => p.id === playerId);
+            if (isGuestSession) {
+                footerRank.textContent = 'Khách: không có hạng trên BXH';
+            } else if (myIndex !== -1) {
                 footerRank.textContent = `Hạng của bạn: #${myIndex + 1} / ${sorted.length}`;
             } else {
                 footerRank.textContent = 'Hạng của bạn: Chưa có điểm';
@@ -1363,7 +1710,7 @@
                     <div class="text-center py-10 space-y-2">
                         <div class="text-3xl">🎮</div>
                         <div class="text-slate-300 font-arcade text-sm">Chưa có kỷ lục nào ở mục này!</div>
-                        <div class="text-slate-500 text-xs">Hãy là người đầu tiên ghi tên lên bảng vàng.</div>
+                        <div class="text-slate-500 text-xs">${isGuestSession ? 'Đăng nhập hoặc đăng ký để ghi tên lên bảng vàng.' : 'Hãy là người đầu tiên ghi tên lên bảng vàng.'}</div>
                     </div>
                 `;
                 return;
@@ -1818,6 +2165,15 @@
         function switchView(viewName) {
             if (viewName === 'ttt') SFX.matchStart();
             else SFX.click();
+            const previousView = currentView;
+            const exploreFrame = document.getElementById('explore-game-frame');
+            if (previousView === 'farm' && viewName !== 'farm') stopFarm3D();
+            if (previousView === 'explore' && viewName !== 'explore') {
+                exploreFrame.src = 'about:blank';
+            }
+            if (viewName === 'explore' && exploreFrame.getAttribute('src') === 'about:blank') {
+                exploreFrame.src = exploreFrame.dataset.src;
+            }
             currentView = viewName;
             if (viewName !== 'lobby') stopLobbyBackground();
             if (viewName !== 'snake') stopSideLightBackground();
@@ -1827,7 +2183,7 @@
             pauseBreakoutIfRunning();
 
             // Ẩn tất cả section
-            ['lobby', 'snake', 'ttt', 'breakout'].forEach(v => {
+            ['lobby', 'snake', 'ttt', 'breakout', 'explore', 'farm'].forEach(v => {
                 document.getElementById('view-' + v).classList.add('hidden');
             });
 
@@ -1859,8 +2215,2008 @@
                 resizeBreakoutCanvas();
                 if (!boState.initialized) initBreakoutGame(true);
                 else drawBreakout();
+            } else if (viewName === 'farm') {
+                void startFarm3D();
             }
         }
+
+        const FARM_THREE_MODULE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+        const FARM_SAVE_KEY = 'neon-arcade-farm-v1';
+        const FARM_FIELD_COLUMNS = 12;
+        const FARM_FIELD_ROWS = 7;
+        const FARM_FIELD_CAPACITY = FARM_FIELD_COLUMNS * FARM_FIELD_ROWS;
+        const FARM_FIELD_SPACING = 1.25;
+        const FARM_FIELD_CENTER_Z = -3.25;
+        const FARM_FIELD_SURFACE_Y = 0.1;
+        const FARM_STORAGE_VISIBLE_SLOTS = 12;
+        const FARM_STORAGE_EXTRA_SLOTS = 100;
+        const FARM_STORAGE_CAPACITY = FARM_STORAGE_VISIBLE_SLOTS + FARM_STORAGE_EXTRA_SLOTS;
+        const FARM_WHEEL_COST = 300;
+        const FARM_WHEEL_DURATION = 30;
+        const FARM_WHEEL_MULTIPLIERS = [0.5, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        const FARM_WEATHER_DURATION = 5 * 60;
+        const FARM_SEED_STOCK_LIMIT = 10;
+        const FARM_SEED_RESTOCK_SECONDS = 60;
+        const FARM_SEEDS = [
+            { id: 'cosmic', name: 'Thiên Hà', produce: 'Quả Thiên Hà', cost: 500, sell: 950, leaf: '#9a72d8', fruit: '#d8b4fe' },
+            { id: 'pomelo', name: 'Bưởi', produce: 'Bưởi', cost: 350, sell: 680, leaf: '#4e9a47', fruit: '#b5c968' },
+            { id: 'moonflower', name: 'Nguyệt Quế', produce: 'Hoa Nguyệt Quế', cost: 320, sell: 620, leaf: '#79a7cf', fruit: '#dbeafe' },
+            { id: 'coffee', name: 'Cà Phê', produce: 'Hạt Cà Phê', cost: 250, sell: 470, leaf: '#397a45', fruit: '#bf4d42' },
+            { id: 'watermelon', name: 'Dưa Hấu', produce: 'Dưa Hấu', cost: 220, sell: 400, leaf: '#39824a', fruit: '#ef6473' },
+            { id: 'mango', name: 'Xoài', produce: 'Xoài', cost: 180, sell: 330, leaf: '#428a3e', fruit: '#f3a83b' },
+            { id: 'pumpkin', name: 'Bí Ngô', produce: 'Bí Ngô', cost: 150, sell: 280, leaf: '#47833d', fruit: '#f59e0b' },
+            { id: 'strawberry', name: 'Dâu Tây', produce: 'Dâu Tây', cost: 100, sell: 180, leaf: '#39824a', fruit: '#ef4444' },
+            { id: 'tomato', name: 'Cà Chua', produce: 'Cà Chua', cost: 65, sell: 120, leaf: '#478b42', fruit: '#f05252' },
+            { id: 'corn', name: 'Bắp', produce: 'Bắp', cost: 40, sell: 72, leaf: '#8b9140', fruit: '#f4d35e' },
+            { id: 'carrot', name: 'Cà Rốt', produce: 'Cà Rốt', cost: 24, sell: 42, leaf: '#47934a', fruit: '#f28c36' },
+            { id: 'wheat', name: 'Lúa Mì', produce: 'Lúa Mì', cost: 12, sell: 20, leaf: '#879b45', fruit: '#e8c66a' },
+            { id: 'turnip', name: 'Củ Cải', produce: 'Củ Cải', cost: 5, sell: 10, leaf: '#57934a', fruit: '#e8dcce' }
+        ];
+        const FARM_SEED_IDS = new Set(FARM_SEEDS.map(seed => seed.id));
+        const FARM_REPEAT_HARVEST_SEEDS = new Set(['mango', 'coffee', 'pomelo']);
+        const FARM_SPRAY_TOOLS = [
+            { id: 'basic', name: 'Bình xịt Cơ Bản', cost: 50, duration: 60, minMultiplier: 2, maxMultiplier: 5, color: '#81c784' },
+            { id: 'good', name: 'Bình xịt Tốt', cost: 250, duration: 180, minMultiplier: 6, maxMultiplier: 10, color: '#64b5f6' },
+            { id: 'legendary', name: 'Bình xịt Huyền Thoại', cost: 1000, duration: 600, minMultiplier: 10, maxMultiplier: 50, color: '#ce93d8' }
+        ];
+        const FARM_SPRAY_IDS = new Set(FARM_SPRAY_TOOLS.map(tool => tool.id));
+        const FARM_WEATHERS = [
+            { id: 'rain', name: 'Mưa', icon: '🌧️', sky: '#779bb1', fog: '#9ab9c5', leaf: '#3e8052', growth: 0.1 },
+            { id: 'aurora', name: 'Cực Quang', icon: '🌌', sky: '#254d68', fog: '#557c91', leaf: '#49b8a5', growth: 0.08 },
+            { id: 'galaxy', name: 'Thiên Hà', icon: '✨', sky: '#25284e', fog: '#54547b', leaf: '#7960ae', growth: 0.06 },
+            { id: 'thunder', name: 'Sấm Sét', icon: '⛈️', sky: '#4c566a', fog: '#737d8c', leaf: '#83a45b', growth: 0.05 },
+            { id: 'cotton', name: 'Bông Gòn', icon: '☁️', sky: '#b5cce0', fog: '#d3e1eb', leaf: '#81a95f', growth: 0.07 }
+        ];
+        const farmCanvas = document.getElementById('farm-canvas');
+        const farmStatus = document.getElementById('farm-status');
+        const farmPrompt = document.getElementById('farm-interaction-prompt');
+        const farmKeys = Object.create(null);
+        const farmPlots = [];
+        const farmPlotTargets = [];
+        const farmNpcTargets = [];
+        const farmParticles = [];
+        const farmObstacles = [];
+        const farmState = loadFarmState();
+        let farmStorageExpanded = false;
+        let farmHeldItemIndex = null;
+        let farmHeldItemMesh = null;
+        let farmWheelSpinning = false;
+        let farmWheelRotation = 0;
+        let farmThree = null;
+        let farmRenderer = null;
+        let farmScene = null;
+        let farmCamera = null;
+        let farmWorld = null;
+        let farmWateringCan = null;
+        let farmAnimationFrame = 0;
+        let farmLastFrame = 0;
+        let farmInitPromise = null;
+        let farmYaw = 0;
+        let farmPitch = -0.06;
+        let farmDragPointerId = null;
+        let farmPreviousPointer = null;
+        let farmTargetPlot = null;
+        let farmTargetMarker = null;
+        let farmTargetNpc = null;
+        let farmParticleGeometry = null;
+        let farmWaterMaterial = null;
+        let farmHarvestMaterial = null;
+        let farmWeatherMaterial = null;
+        let farmWeatherGroup = null;
+        let farmWeatherObjects = [];
+        let farmWeatherIndex = 0;
+        let farmWeatherElapsed = 0;
+        let farmWeatherEffectElapsed = 0;
+        let farmWeatherFlash = 0;
+        let farmPeriodicSaveElapsed = 0;
+        let farmSunLight = null;
+        let farmPointerLocked = false;
+        let farmPointerLockUnavailable = false;
+        let farmShopRestorePointerLock = false;
+        let farmRaycaster = null;
+        let farmAimDirection = null;
+
+        function createEmptyFarmState() {
+            return {
+                seeds: 8,
+                harvests: 0,
+                seedInventory: Object.fromEntries(FARM_SEEDS.map(seed => [seed.id, seed.id === 'turnip' ? 8 : 0])),
+                produce: {},
+                storageSlots: Array(FARM_STORAGE_CAPACITY).fill(null),
+                wheelMultiplier: 1,
+                wheelRemaining: 0,
+                seedStock: Object.fromEntries(FARM_SEEDS.map(seed => [seed.id, FARM_SEED_STOCK_LIMIT])),
+                seedRestockElapsed: 0,
+                sprayInventory: Object.fromEntries(FARM_SPRAY_TOOLS.map(tool => [tool.id, 0])),
+                selectedSprayId: null,
+                coins: 100,
+                selectedSeed: 'turnip',
+                crops: Array.from({ length: FARM_FIELD_CAPACITY }, () => ({
+                    planted: false,
+                    growth: 0,
+                    seedId: 'turnip',
+                    bonusYield: 0,
+                    sprayRemaining: 0,
+                    sprayMultiplier: 1,
+                    sprayTierId: null
+                }))
+            };
+        }
+
+        function farmSafeCount(value, fallback = 0) {
+            return Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+        }
+
+        function loadFarmState() {
+            const fallback = createEmptyFarmState();
+            try {
+                const saved = JSON.parse(localStorage.getItem(FARM_SAVE_KEY) || 'null');
+                if (!saved || ![1, 2, 3, 4, 5].includes(saved.version) ||
+                    !Array.isArray(saved.crops) || !saved.crops.length ||
+                    saved.crops.length > FARM_FIELD_CAPACITY) {
+                    return fallback;
+                }
+                const hasSeedInventory = saved.version >= 2 &&
+                    saved.seedInventory && typeof saved.seedInventory === 'object' &&
+                    !Array.isArray(saved.seedInventory);
+                const seedInventory = Object.fromEntries(FARM_SEEDS.map(seed => [
+                    seed.id,
+                    farmSafeCount(
+                        hasSeedInventory ? saved.seedInventory[seed.id] : undefined,
+                        seed.id === 'turnip' ? farmSafeCount(saved.seeds, fallback.seeds) : 0
+                    )
+                ]));
+                const produce = Object.fromEntries(FARM_SEEDS.map(seed => [
+                    seed.id,
+                    farmSafeCount(saved.produce && saved.produce[seed.id])
+                ]));
+                const storageSlots = Array(FARM_STORAGE_CAPACITY).fill(null);
+                if (Array.isArray(saved.storageSlots)) {
+                    saved.storageSlots.slice(0, FARM_STORAGE_CAPACITY).forEach((seedId, index) => {
+                        if (FARM_SEED_IDS.has(seedId)) storageSlots[index] = seedId;
+                    });
+                } else {
+                    let slotIndex = 0;
+                    FARM_SEEDS.forEach(seed => {
+                        for (let count = 0; count < produce[seed.id] && slotIndex < FARM_STORAGE_CAPACITY; count++) {
+                            storageSlots[slotIndex++] = seed.id;
+                        }
+                    });
+                }
+                const wheelMultiplier = FARM_WHEEL_MULTIPLIERS.includes(saved.wheelMultiplier)
+                    ? saved.wheelMultiplier
+                    : 1;
+                const wheelRemaining = Number.isFinite(saved.wheelRemaining)
+                    ? Math.max(0, Math.min(FARM_WHEEL_DURATION, saved.wheelRemaining))
+                    : 0;
+                const seedStock = Object.fromEntries(FARM_SEEDS.map(seed => [
+                    seed.id,
+                    Math.min(
+                        FARM_SEED_STOCK_LIMIT,
+                        farmSafeCount(saved.seedStock && saved.seedStock[seed.id], FARM_SEED_STOCK_LIMIT)
+                    )
+                ]));
+                const sprayInventory = Object.fromEntries(FARM_SPRAY_TOOLS.map(tool => [
+                    tool.id,
+                    farmSafeCount(saved.sprayInventory && saved.sprayInventory[tool.id])
+                ]));
+                const selectedSeed = FARM_SEED_IDS.has(saved.selectedSeed) &&
+                    seedInventory[saved.selectedSeed] > 0
+                    ? saved.selectedSeed
+                    : FARM_SEEDS.find(seed => seedInventory[seed.id] > 0)?.id || 'turnip';
+                const selectedSprayId = FARM_SPRAY_IDS.has(saved.selectedSprayId) &&
+                    sprayInventory[saved.selectedSprayId] > 0
+                    ? saved.selectedSprayId
+                    : null;
+                return {
+                    seeds: Object.values(seedInventory).reduce((total, count) => total + count, 0),
+                    harvests: farmSafeCount(saved.harvests, fallback.harvests),
+                    seedInventory,
+                    produce,
+                    storageSlots,
+                    wheelMultiplier: wheelRemaining > 0 ? wheelMultiplier : 1,
+                    wheelRemaining,
+                    seedStock,
+                    seedRestockElapsed: Number.isFinite(saved.seedRestockElapsed)
+                        ? Math.max(0, Math.min(FARM_SEED_RESTOCK_SECONDS, saved.seedRestockElapsed))
+                        : 0,
+                    sprayInventory,
+                    selectedSprayId,
+                    coins: farmSafeCount(saved.coins, fallback.coins),
+                    selectedSeed,
+                    crops: Array.from({ length: FARM_FIELD_CAPACITY }, (_, index) => {
+                        const crop = saved.crops[index];
+                        if (!crop) {
+                            return { planted: false, growth: 0, seedId: 'turnip', bonusYield: 0 };
+                        }
+                        const seedId = crop && FARM_SEED_IDS.has(crop.seedId) ? crop.seedId : 'turnip';
+                        return {
+                            planted: Boolean(crop && crop.planted),
+                            growth: crop && Number.isFinite(crop.growth)
+                                ? Math.max(0, Math.min(1, crop.growth))
+                                : 0,
+                            seedId,
+                            bonusYield: farmSafeCount(crop && crop.bonusYield),
+                            sprayRemaining: crop && Number.isFinite(crop.sprayRemaining)
+                                ? Math.max(0, Math.min(FARM_SPRAY_TOOLS[2].duration, crop.sprayRemaining))
+                                : 0,
+                            sprayMultiplier: crop && Number.isFinite(crop.sprayMultiplier)
+                                ? Math.max(1, Math.min(50, crop.sprayMultiplier))
+                                : 1,
+                            sprayTierId: crop && FARM_SPRAY_IDS.has(crop.sprayTierId) ? crop.sprayTierId : null
+                        };
+                    })
+                };
+            } catch (error) {
+                console.error('Không thể tải dữ liệu nông trại:', error);
+                setFarmStatus('Không đọc được bản lưu nông trại trên thiết bị.', true);
+                return fallback;
+            }
+        }
+
+        function saveFarmState() {
+            try {
+                localStorage.setItem(FARM_SAVE_KEY, JSON.stringify({
+                    version: 5,
+                    seeds: farmState.seeds,
+                    harvests: farmState.harvests,
+                    seedInventory: farmState.seedInventory,
+                    produce: farmState.produce,
+                    storageSlots: farmState.storageSlots,
+                    wheelMultiplier: farmState.wheelMultiplier,
+                    wheelRemaining: farmState.wheelRemaining,
+                    seedStock: farmState.seedStock,
+                    seedRestockElapsed: farmState.seedRestockElapsed,
+                    sprayInventory: farmState.sprayInventory,
+                    selectedSprayId: farmState.selectedSprayId,
+                    coins: farmState.coins,
+                    selectedSeed: farmState.selectedSeed,
+                    crops: farmState.crops
+                }));
+            } catch (error) {
+                console.error('Không thể lưu tiến trình nông trại:', error);
+                setFarmStatus('Không lưu được tiến trình; hãy kiểm tra quyền lưu của trình duyệt.', true);
+            }
+        }
+
+        function setFarmStatus(message, isError = false) {
+            if (!farmStatus) return;
+            farmStatus.textContent = message;
+            farmStatus.classList.toggle('text-rose-200', isError);
+            farmStatus.classList.toggle('text-white', !isError);
+        }
+
+        function renderFarmStorage() {
+            const slotsElement = document.getElementById('farm-storage-slots');
+            const countElement = document.getElementById('farm-storage-count');
+            const heldElement = document.getElementById('farm-held-item');
+            const toggleButton = document.getElementById('farm-storage-toggle');
+            const occupied = farmState.storageSlots.filter(Boolean).length;
+            countElement.textContent = `${occupied}/${FARM_STORAGE_CAPACITY} ô`;
+            toggleButton.textContent = farmStorageExpanded
+                ? 'Ẩn 100 ô thêm (G)'
+                : 'Hiện 100 ô thêm (G)';
+            toggleButton.setAttribute('aria-expanded', String(farmStorageExpanded));
+            const heldSeedId = farmHeldItemIndex === null
+                ? null
+                : farmState.storageSlots[farmHeldItemIndex];
+            const heldSeed = FARM_SEEDS.find(seed => seed.id === heldSeedId);
+            heldElement.textContent = heldSeed
+                ? `Đang cầm: ${heldSeed.name} • bấm ô đó để đặt xuống`
+                : 'Đang cầm: Không có';
+
+            slotsElement.replaceChildren();
+            const visibleCount = farmStorageExpanded
+                ? FARM_STORAGE_CAPACITY
+                : FARM_STORAGE_VISIBLE_SLOTS;
+            for (let index = 0; index < visibleCount; index++) {
+                const seedId = farmState.storageSlots[index];
+                const seed = FARM_SEEDS.find(entry => entry.id === seedId);
+                const slot = document.createElement('button');
+                slot.type = 'button';
+                slot.className = `min-h-14 rounded-lg border px-1 py-2 text-[10px] font-bold leading-tight ${
+                    seed
+                        ? farmHeldItemIndex === index
+                            ? 'border-lime-300 bg-lime-500/25 text-lime-100'
+                            : 'border-amber-400/50 bg-amber-950/30 text-amber-100 hover:bg-amber-900/50'
+                        : 'border-slate-700 bg-slate-900/50 text-slate-500'
+                }`;
+                slot.textContent = seed ? seed.name : `Ô ${index + 1} • Trống`;
+                slot.title = seed
+                    ? `${seed.produce} • nhấn để cầm hoặc đặt xuống`
+                    : `Ô ${index + 1} • Trống`;
+                slot.setAttribute('aria-pressed', String(Boolean(seed && farmHeldItemIndex === index)));
+                slot.disabled = !seed;
+                slot.addEventListener('click', () => {
+                    if (!seed) return;
+                    farmHeldItemIndex = farmHeldItemIndex === index ? null : index;
+                    renderFarmStorage();
+                    updateFarmHeldItemMesh();
+                });
+                slotsElement.append(slot);
+            }
+        }
+
+        function toggleFarmStorage() {
+            farmStorageExpanded = !farmStorageExpanded;
+            renderFarmStorage();
+        }
+
+        function updateFarmHeldItemMesh() {
+            if (!farmCamera || !farmThree) return;
+            if (farmHeldItemMesh) {
+                farmCamera.remove(farmHeldItemMesh);
+                farmHeldItemMesh.traverse(child => {
+                    if (child.geometry) child.geometry.dispose();
+                    if (child.material) child.material.dispose();
+                });
+                farmHeldItemMesh = null;
+            }
+            const seedId = farmHeldItemIndex === null
+                ? null
+                : farmState.storageSlots[farmHeldItemIndex];
+            const seed = FARM_SEEDS.find(entry => entry.id === seedId);
+            if (!seed) return;
+
+            const heldItem = new farmThree.Group();
+            const fruit = new farmThree.Mesh(
+                new farmThree.SphereGeometry(0.16, 12, 10),
+                farmMaterial(seed.fruit)
+            );
+            fruit.scale.set(0.9, 1.15, 0.9);
+            heldItem.add(fruit);
+            const stem = new farmThree.Mesh(
+                new farmThree.CylinderGeometry(0.018, 0.025, 0.08, 6),
+                farmMaterial(seed.leaf)
+            );
+            stem.position.y = 0.17;
+            heldItem.add(stem);
+            heldItem.position.set(0.47, -0.34, -0.72);
+            farmCamera.add(heldItem);
+            farmHeldItemMesh = heldItem;
+        }
+
+        function updateFarmCounters() {
+            document.getElementById('farm-seed-count').textContent = farmState.seeds;
+            document.getElementById('farm-harvest-count').textContent = farmState.harvests;
+            document.getElementById('farm-coins').textContent = farmState.coins;
+            document.getElementById('farm-selected-seed').textContent =
+                FARM_SEEDS.find(seed => seed.id === farmState.selectedSeed)?.name || 'Củ Cải';
+            const spray = FARM_SPRAY_TOOLS.find(tool => tool.id === farmState.selectedSprayId);
+            document.getElementById('farm-spray-tool').textContent = spray
+                ? `${spray.name} ×${farmState.sprayInventory[spray.id]}`
+                : 'Không chọn';
+            updateFarmWheelStatus();
+        }
+
+        let farmShopNpcId = null;
+        const farmShopPanel = document.getElementById('farm-shop-panel');
+        const farmSellWheel = document.getElementById('farm-sell-wheel');
+        const farmWheelLabels = document.getElementById('farm-wheel-labels');
+        const farmWheelStatus = document.getElementById('farm-wheel-status');
+        const farmSpinButton = document.getElementById('farm-spin-wheel');
+
+        function updateFarmWheelStatus() {
+            if (!farmWheelStatus || !farmSpinButton) return;
+            const wheelHud = document.getElementById('farm-wheel-hud');
+            if (farmState.wheelRemaining > 0) {
+                const multiplierText = farmState.wheelMultiplier === 0.5
+                    ? '0,5'
+                    : String(farmState.wheelMultiplier);
+                const remainingSeconds = Math.ceil(farmState.wheelRemaining);
+                farmWheelStatus.textContent =
+                    `Đang áp dụng ×${multiplierText} • còn ${remainingSeconds} giây`;
+                wheelHud.classList.remove('hidden');
+                wheelHud.textContent = `🎡 ×${multiplierText} • ${remainingSeconds}s`;
+            } else {
+                farmWheelStatus.textContent = 'Chưa quay • cần 300 xu';
+                wheelHud.classList.add('hidden');
+            }
+            farmSpinButton.disabled = farmWheelSpinning || farmState.coins < FARM_WHEEL_COST;
+            farmSpinButton.textContent = farmWheelSpinning
+                ? 'Đang quay…'
+                : `Quay • ${FARM_WHEEL_COST} xu`;
+            const sellButton = document.getElementById('farm-sell-produce');
+            if (sellButton) sellButton.disabled = farmWheelSpinning ||
+                !FARM_SEEDS.some(seed => farmState.produce[seed.id] > 0);
+        }
+
+        function initializeFarmWheel() {
+            const colors = [
+                '#f59e0b', '#38bdf8', '#a78bfa', '#34d399',
+                '#fb7185', '#facc15', '#60a5fa', '#c084fc',
+                '#4ade80', '#f97316', '#22d3ee', '#e879f9'
+            ];
+            const stops = FARM_WHEEL_MULTIPLIERS.map((_, index) => {
+                const start = index * 30;
+                const end = (index + 1) * 30;
+                return `${colors[index]} ${start}deg ${end - 1}deg, #0f172a ${end - 1}deg ${end}deg`;
+            });
+            farmSellWheel.style.background = `conic-gradient(${stops.join(', ')})`;
+            farmWheelLabels.replaceChildren();
+            FARM_WHEEL_MULTIPLIERS.forEach((multiplier, index) => {
+                const label = document.createElement('span');
+                const angle = (index * 30 + 15) * Math.PI / 180;
+                label.className = 'absolute rounded bg-slate-950/65 px-1 text-[9px] font-bold text-white';
+                label.style.left = `${50 + Math.sin(angle) * 34}%`;
+                label.style.top = `${50 - Math.cos(angle) * 34}%`;
+                label.style.transform = 'translate(-50%, -50%)';
+                label.textContent = `×${multiplier === 0.5 ? '0,5' : multiplier}`;
+                farmWheelLabels.append(label);
+            });
+            updateFarmWheelStatus();
+        }
+
+        function spinFarmWheel() {
+            if (farmWheelSpinning) return;
+            if (farmState.coins < FARM_WHEEL_COST) {
+                document.getElementById('farm-shop-feedback').textContent =
+                    'Bạn cần 300 xu để quay vòng quay.';
+                return;
+            }
+
+            const prizeIndex = Math.floor(Math.random() * FARM_WHEEL_MULTIPLIERS.length);
+            const multiplier = FARM_WHEEL_MULTIPLIERS[prizeIndex];
+            farmState.coins -= FARM_WHEEL_COST;
+            farmState.wheelMultiplier = multiplier;
+            farmState.wheelRemaining = FARM_WHEEL_DURATION;
+            updateFarmCounters();
+            saveFarmState();
+
+            const segmentCenter = prizeIndex * 30 + 15;
+            const currentRotation = ((farmWheelRotation % 360) + 360) % 360;
+            const alignment = (360 - segmentCenter - currentRotation + 360) % 360;
+            farmWheelRotation += 5 * 360 + alignment;
+            farmSellWheel.style.transition = 'transform 4.8s cubic-bezier(0.12, 0.76, 0.12, 1)';
+            farmSellWheel.style.transform = `rotate(${farmWheelRotation}deg)`;
+            farmWheelSpinning = true;
+            updateFarmWheelStatus();
+            document.getElementById('farm-shop-feedback').textContent =
+                'Vòng quay đang chạy…';
+
+            window.setTimeout(() => {
+                farmWheelSpinning = false;
+                updateFarmWheelStatus();
+                document.getElementById('farm-shop-feedback').textContent =
+                    `Trúng ×${multiplier === 0.5 ? '0,5' : multiplier}! Giá bán được áp dụng trong 30 giây.`;
+            }, 4800);
+        }
+
+        function renderFarmShop() {
+            document.getElementById('farm-shop-balance').textContent = farmState.coins;
+            const isBuyer = farmShopNpcId === 'buyer';
+            const isToolsSeller = farmShopNpcId === 'toolseller';
+            const seedPanel = document.getElementById('farm-shop-seeds');
+            const producePanel = document.getElementById('farm-shop-produce');
+            const toolsPanel = document.getElementById('farm-shop-tools');
+            seedPanel.classList.toggle('hidden', isBuyer || isToolsSeller);
+            producePanel.classList.toggle('hidden', !isBuyer);
+            toolsPanel.classList.toggle('hidden', !isToolsSeller);
+
+            if (isBuyer) {
+                updateFarmWheelStatus();
+                const items = FARM_SEEDS
+                    .filter(seed => farmState.produce[seed.id] > 0)
+                    .map(seed => `${seed.produce}: ${farmState.produce[seed.id]}`)
+                    .join(' • ');
+                document.getElementById('farm-produce-inventory').textContent =
+                    items || 'Bạn chưa có nông sản để bán.';
+                document.getElementById('farm-sell-produce').disabled =
+                    !FARM_SEEDS.some(seed => farmState.produce[seed.id] > 0);
+                document.getElementById('farm-sell-produce').classList.toggle(
+                    'opacity-50',
+                    !FARM_SEEDS.some(seed => farmState.produce[seed.id] > 0)
+                );
+                updateFarmWheelStatus();
+                return;
+            }
+
+            if (isToolsSeller) {
+                toolsPanel.replaceChildren();
+                if (farmState.selectedSprayId) {
+                    const clearSelection = document.createElement('button');
+                    clearSelection.type = 'button';
+                    clearSelection.className = 'rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800';
+                    clearSelection.textContent = 'Bỏ chọn bình xịt';
+                    clearSelection.addEventListener('click', clearFarmSpraySelection);
+                    toolsPanel.append(clearSelection);
+                }
+                FARM_SPRAY_TOOLS.forEach(tool => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/70 p-3';
+                    const details = document.createElement('div');
+                    const name = document.createElement('p');
+                    name.className = 'font-bold text-white';
+                    name.textContent = `🧴 ${tool.name}`;
+                    const description = document.createElement('p');
+                    description.className = 'mt-1 text-xs text-slate-400';
+                    description.textContent =
+                        `Có: ${farmState.sprayInventory[tool.id]} • ${tool.minMultiplier}–${tool.maxMultiplier} lần kích thước/sản lượng • ${tool.duration / 60} phút • Giá ${tool.cost} xu`;
+                    details.append(name, description);
+                    const actions = document.createElement('div');
+                    actions.className = 'flex shrink-0 flex-col gap-1';
+                    const buy = document.createElement('button');
+                    buy.type = 'button';
+                    buy.className = 'rounded-lg bg-violet-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-violet-300 disabled:cursor-not-allowed disabled:opacity-50';
+                    buy.textContent = `Mua 1 • ${tool.cost} 🪙`;
+                    buy.disabled = farmState.coins < tool.cost;
+                    buy.addEventListener('click', () => buyFarmSpray(tool.id));
+                    actions.append(buy);
+                    if (farmState.sprayInventory[tool.id] > 0) {
+                        const select = document.createElement('button');
+                        select.type = 'button';
+                        select.className = 'rounded-lg border border-sky-400/40 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/10';
+                        select.textContent = farmState.selectedSprayId === tool.id ? 'Đang chọn' : 'Chọn bình';
+                        select.disabled = farmState.selectedSprayId === tool.id;
+                        select.addEventListener('click', () => selectFarmSpray(tool.id));
+                        actions.append(select);
+                    }
+                    row.append(details, actions);
+                    toolsPanel.append(row);
+                });
+                return;
+            }
+
+            seedPanel.replaceChildren();
+            FARM_SEEDS.forEach(seed => {
+                const stock = farmState.seedStock[seed.id];
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/70 p-3';
+                const details = document.createElement('div');
+                const name = document.createElement('p');
+                name.className = 'font-bold text-white';
+                name.textContent = `🌱 ${seed.name}`;
+                const description = document.createElement('p');
+                description.className = 'mt-1 text-xs text-slate-400';
+                description.textContent =
+                    `Túi: ${farmState.seedInventory[seed.id]} • Kho: ${stock}/${FARM_SEED_STOCK_LIMIT} • Giá ${seed.cost} mỗi hạt • Bán ${seed.sell}/nông sản`;
+                details.append(name, description);
+                const actions = document.createElement('div');
+                actions.className = 'flex shrink-0 flex-col gap-1';
+                const buy = document.createElement('button');
+                buy.type = 'button';
+                buy.className = 'rounded-lg bg-lime-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50';
+                buy.textContent = `Mua 1 hạt • ${seed.cost} xu`;
+                buy.disabled = stock <= 0 || farmState.coins < seed.cost;
+                buy.addEventListener('click', () => buyFarmSeed(seed.id));
+                actions.append(buy);
+                if (farmState.seedInventory[seed.id] > 0) {
+                    const select = document.createElement('button');
+                    select.type = 'button';
+                    select.className = 'rounded-lg border border-sky-400/40 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/10';
+                    select.textContent = farmState.selectedSeed === seed.id ? 'Đang chọn' : 'Chọn hạt';
+                    select.disabled = farmState.selectedSeed === seed.id;
+                    select.addEventListener('click', () => selectFarmSeed(seed.id));
+                    actions.append(select);
+                }
+                row.append(details, actions);
+                seedPanel.append(row);
+            });
+        }
+
+        function openFarmShop(npcId) {
+            farmShopNpcId = npcId;
+            farmShopRestorePointerLock =
+                farmPointerLocked || document.pointerLockElement === farmCanvas;
+            if (document.pointerLockElement === farmCanvas) document.exitPointerLock();
+            document.getElementById('farm-shop-title').textContent =
+                npcId === 'buyer'
+                    ? 'Anh bán đồ • Thu mua nông sản'
+                    : npcId === 'toolseller'
+                        ? 'Anh bán dụng cụ • Bình xịt tăng trưởng'
+                        : 'Chị nông dân • Cửa hàng hạt giống';
+            document.getElementById('farm-shop-intro').textContent = npcId === 'buyer'
+                ? 'Bán toàn bộ nông sản trong túi để nhận tiền.'
+                : npcId === 'toolseller'
+                    ? 'Mua bình rồi nhắm cây và nhấn E để tăng kích thước cùng sản lượng. Mỗi bình có thời hạn riêng.'
+                    : 'Kho có giới hạn 10 hạt mỗi loại và bổ sung sau mỗi phút chơi. Mỗi lần mua 1 hạt.';
+            document.getElementById('farm-shop-feedback').textContent = '';
+            renderFarmShop();
+            farmShopPanel.classList.remove('hidden');
+            document.getElementById('farm-shop-close').focus();
+        }
+
+        function closeFarmShop() {
+            farmShopPanel.classList.add('hidden');
+            farmShopNpcId = null;
+            farmCanvas.focus({ preventScroll: true });
+            if (farmShopRestorePointerLock) {
+                farmShopRestorePointerLock = false;
+                requestFarmPointerLock();
+            }
+        }
+
+        function selectFarmSeed(seedId) {
+            if (!FARM_SEED_IDS.has(seedId) || farmState.seedInventory[seedId] <= 0) return;
+            farmState.selectedSeed = seedId;
+            updateFarmCounters();
+            saveFarmState();
+            document.getElementById('farm-shop-feedback').textContent =
+                `${FARM_SEEDS.find(seed => seed.id === seedId).name} đã được chọn.`;
+            renderFarmShop();
+        }
+
+        function buyFarmSeed(seedId) {
+            const seed = FARM_SEEDS.find(entry => entry.id === seedId);
+            if (!seed) return;
+            const stock = farmState.seedStock[seedId];
+            if (stock < 1 || farmState.coins < seed.cost) {
+                document.getElementById('farm-shop-feedback').textContent = stock < 1
+                    ? 'Hạt giống này đã hết kho; kho được bổ sung sau mỗi phút chơi.'
+                    : 'Bạn chưa đủ tiền để mua hạt giống này.';
+                return;
+            }
+            farmState.coins -= seed.cost;
+            farmState.seedInventory[seedId]++;
+            farmState.seedStock[seedId]--;
+            farmState.seeds++;
+            farmState.selectedSeed = seedId;
+            updateFarmCounters();
+            saveFarmState();
+            document.getElementById('farm-shop-feedback').textContent =
+                `Đã mua 1 hạt ${seed.name} và chọn làm giống đang gieo.`;
+            renderFarmShop();
+        }
+
+        function selectFarmSpray(toolId) {
+            if (!FARM_SPRAY_IDS.has(toolId) || farmState.sprayInventory[toolId] <= 0) return;
+            farmState.selectedSprayId = toolId;
+            updateFarmCounters();
+            saveFarmState();
+            document.getElementById('farm-shop-feedback').textContent =
+                `${FARM_SPRAY_TOOLS.find(tool => tool.id === toolId).name} đã được chọn.`;
+            renderFarmShop();
+        }
+
+        function clearFarmSpraySelection() {
+            farmState.selectedSprayId = null;
+            updateFarmCounters();
+            saveFarmState();
+            document.getElementById('farm-shop-feedback').textContent =
+                'Đã bỏ chọn bình xịt; nhấn E để tưới hoặc thu hoạch.';
+            renderFarmShop();
+        }
+
+        function buyFarmSpray(toolId) {
+            const tool = FARM_SPRAY_TOOLS.find(entry => entry.id === toolId);
+            if (!tool) return;
+            if (farmState.coins < tool.cost) {
+                document.getElementById('farm-shop-feedback').textContent = 'Bạn chưa đủ tiền mua bình xịt này.';
+                return;
+            }
+            farmState.coins -= tool.cost;
+            farmState.sprayInventory[toolId]++;
+            farmState.selectedSprayId = toolId;
+            updateFarmCounters();
+            saveFarmState();
+            document.getElementById('farm-shop-feedback').textContent =
+                `Đã mua ${tool.name}; nhắm vào cây và nhấn E để dùng.`;
+            renderFarmShop();
+        }
+
+        function sellFarmProduce() {
+            if (farmWheelSpinning) return;
+            let total = 0;
+            let itemCount = 0;
+            FARM_SEEDS.forEach(seed => {
+                const quantity = farmState.produce[seed.id] || 0;
+                if (!quantity) return;
+                total += quantity * seed.sell;
+                itemCount += quantity;
+                farmState.produce[seed.id] = 0;
+            });
+            if (!itemCount) {
+                document.getElementById('farm-shop-feedback').textContent = 'Bạn chưa có nông sản để bán.';
+                return;
+            }
+            const multiplier = farmState.wheelRemaining > 0 ? farmState.wheelMultiplier : 1;
+            const payout = Math.floor(total * multiplier);
+            farmState.coins += payout;
+            farmState.storageSlots.fill(null);
+            farmHeldItemIndex = null;
+            renderFarmStorage();
+            updateFarmHeldItemMesh();
+            updateFarmCounters();
+            saveFarmState();
+            document.getElementById('farm-shop-feedback').textContent =
+                `Đã bán ${itemCount} nông sản, nhận ${payout} xu${multiplier === 1 ? '' : ` (hệ số ×${multiplier === 0.5 ? '0,5' : multiplier})`}.`;
+            renderFarmShop();
+            if (farmShopRestorePointerLock) closeFarmShop();
+        }
+
+        document.getElementById('farm-shop-close').addEventListener('click', closeFarmShop);
+        document.getElementById('farm-sell-produce').addEventListener('click', sellFarmProduce);
+        document.getElementById('farm-spin-wheel').addEventListener('click', spinFarmWheel);
+        document.getElementById('farm-storage-toggle').addEventListener('click', toggleFarmStorage);
+        farmShopPanel.addEventListener('click', event => {
+            if (event.target === farmShopPanel) closeFarmShop();
+        });
+
+        function farmMaterial(color, options = {}) {
+            return new farmThree.MeshStandardMaterial({
+                color,
+                roughness: 0.84,
+                metalness: 0,
+                ...options
+            });
+        }
+
+        function addFarmMesh(parent, geometry, material, x, y, z, castShadow = true) {
+            const mesh = new farmThree.Mesh(geometry, material);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = castShadow;
+            mesh.receiveShadow = castShadow;
+            parent.add(mesh);
+            return mesh;
+        }
+
+        function handleFarmPointerLockFailure(error) {
+            farmPointerLockUnavailable = true;
+            console.warn('Con trỏ chuột không thể khóa trong ngữ cảnh này:', error);
+            setFarmStatus('Không khóa được chuột. Bạn vẫn có thể kéo chuột trên cảnh để xoay.');
+        }
+
+        function requestFarmPointerLock() {
+            if (!farmCanvas.requestPointerLock || farmPointerLockUnavailable || farmPointerLocked) return;
+            try {
+                const lockRequest = farmCanvas.requestPointerLock();
+                if (lockRequest && typeof lockRequest.catch === 'function') {
+                    lockRequest.catch(handleFarmPointerLockFailure);
+                }
+            } catch (error) {
+                handleFarmPointerLockFailure(error);
+            }
+        }
+
+        function addFarmFence() {
+            const wood = farmMaterial('#8b6037');
+            const darkWood = farmMaterial('#674729');
+            const addPost = (x, z) => addFarmMesh(
+                farmWorld, new farmThree.BoxGeometry(0.18, 1.15, 0.18), darkWood, x, 0.57, z
+            );
+            for (let x = -13; x <= 13; x += 2.6) {
+                [-16, 13].forEach(z => addPost(x, z));
+                [-16, 13].forEach(z => {
+                    addFarmMesh(farmWorld, new farmThree.BoxGeometry(2.6, 0.12, 0.12), wood, x, 0.45, z);
+                    addFarmMesh(farmWorld, new farmThree.BoxGeometry(2.6, 0.12, 0.12), wood, x, 0.88, z);
+                });
+            }
+            for (let z = -13.4; z <= 10.4; z += 2.6) {
+                [-13, 13].forEach(x => addPost(x, z));
+                [-13, 13].forEach(x => {
+                    addFarmMesh(farmWorld, new farmThree.BoxGeometry(0.12, 0.12, 2.6), wood, x, 0.45, z);
+                    addFarmMesh(farmWorld, new farmThree.BoxGeometry(0.12, 0.12, 2.6), wood, x, 0.88, z);
+                });
+            }
+        }
+
+        function addFarmTree(x, z, scale = 1) {
+            const tree = new farmThree.Group();
+            tree.position.set(x, 0, z);
+            tree.scale.setScalar(scale);
+            addFarmMesh(tree, new farmThree.CylinderGeometry(0.24, 0.34, 2.3, 8),
+                farmMaterial('#76502d'), 0, 1.1, 0);
+            const leaves = farmMaterial('#397a3b');
+            addFarmMesh(tree, new farmThree.ConeGeometry(1.35, 2.7, 8), leaves, 0, 2.85, 0);
+            addFarmMesh(tree, new farmThree.ConeGeometry(1.05, 2.1, 8), farmMaterial('#478b42'), 0, 4.0, 0);
+            farmWorld.add(tree);
+            farmObstacles.push({ x, z, radius: 1.05 * scale });
+        }
+
+        function addFarmHouse(x, z, options = {}) {
+            const structure = new farmThree.Group();
+            structure.position.set(x, 0, z);
+            const width = options.barn ? 6.4 : 5.2;
+            const depth = options.barn ? 5.6 : 4.8;
+            const wallHeight = options.barn ? 3.5 : 3.0;
+            const wallColor = options.barn ? '#b7653f' : '#ead7a6';
+            const roofColor = options.barn ? '#704131' : '#7b4140';
+            addFarmMesh(structure, new farmThree.BoxGeometry(width, wallHeight, depth),
+                farmMaterial(wallColor), 0, wallHeight / 2, 0);
+            addFarmMesh(structure, new farmThree.ConeGeometry(width * 0.72, options.barn ? 2.5 : 2.2, 4),
+                farmMaterial(roofColor), 0, wallHeight + (options.barn ? 0.9 : 0.75), 0).rotation.y = Math.PI / 4;
+            const doorWidth = options.barn ? 1.8 : 1.15;
+            const doorHeight = options.barn ? 2.45 : 1.85;
+            addFarmMesh(structure, new farmThree.BoxGeometry(doorWidth, doorHeight, 0.12),
+                farmMaterial(options.barn ? '#35271c' : '#774326'),
+                options.barn ? 0 : 0.9, doorHeight / 2, depth / 2 + 0.07);
+            if (!options.barn) {
+                const glass = farmMaterial('#90c9d2', { metalness: 0.18, roughness: 0.25 });
+                [-1.4, 1.4].forEach(windowX => {
+                    addFarmMesh(structure, new farmThree.BoxGeometry(0.85, 0.72, 0.1),
+                        glass, windowX, 1.75, depth / 2 + 0.08);
+                    addFarmMesh(structure, new farmThree.BoxGeometry(0.94, 0.09, 0.14),
+                        farmMaterial('#fff3cf'), windowX, 1.75, depth / 2 + 0.15);
+                    addFarmMesh(structure, new farmThree.BoxGeometry(0.09, 0.8, 0.14),
+                        farmMaterial('#fff3cf'), windowX, 1.75, depth / 2 + 0.15);
+                });
+            }
+            farmWorld.add(structure);
+            farmObstacles.push({ x, z, radius: options.barn ? 4.8 : 4.3 });
+        }
+
+        function createFarmNpc(id, name, x, z, shirtColor, apronColor, hatColor, isFarmer) {
+            const npc = new farmThree.Group();
+            npc.position.set(x, 0, z);
+            const skin = farmMaterial('#d7a47c');
+            const shirt = farmMaterial(shirtColor);
+            const apron = farmMaterial(apronColor);
+            const trousers = farmMaterial(isFarmer ? '#49694b' : '#344c65');
+            const boots = farmMaterial('#493a2d');
+
+            addFarmMesh(npc, new farmThree.BoxGeometry(0.24, 0.62, 0.28), trousers, -0.17, 0.36, 0);
+            addFarmMesh(npc, new farmThree.BoxGeometry(0.24, 0.62, 0.28), trousers, 0.17, 0.36, 0);
+            addFarmMesh(npc, new farmThree.BoxGeometry(0.3, 0.15, 0.38), boots, -0.17, 0.08, 0.04);
+            addFarmMesh(npc, new farmThree.BoxGeometry(0.3, 0.15, 0.38), boots, 0.17, 0.08, 0.04);
+            addFarmMesh(npc, new farmThree.BoxGeometry(0.82, 0.82, 0.42), shirt, 0, 1.05, 0);
+            addFarmMesh(npc, new farmThree.BoxGeometry(isFarmer ? 0.52 : 0.25, 0.62, 0.06),
+                apron, isFarmer ? 0 : 0, 0.93, 0.235);
+            addFarmMesh(npc, new farmThree.BoxGeometry(0.22, 0.72, 0.24), shirt, -0.53, 1.02, 0);
+            addFarmMesh(npc, new farmThree.BoxGeometry(0.22, 0.72, 0.24), shirt, 0.53, 1.02, 0);
+            addFarmMesh(npc, new farmThree.SphereGeometry(0.32, 10, 8), skin, 0, 1.72, 0);
+            if (isFarmer) {
+                addFarmMesh(npc, new farmThree.CylinderGeometry(0.2, 0.3, 0.12, 10),
+                    farmMaterial('#5a392b'), 0, 1.89, 0);
+            }
+            addFarmMesh(npc, new farmThree.CylinderGeometry(0.42, 0.24, 0.12, 10),
+                farmMaterial(hatColor), 0, 2.0, 0);
+            addFarmMesh(npc, new farmThree.ConeGeometry(0.3, 0.3, 8),
+                farmMaterial(hatColor), 0, 2.19, 0);
+
+            const labelCanvas = document.createElement('canvas');
+            labelCanvas.width = 512;
+            labelCanvas.height = 96;
+            const labelContext = labelCanvas.getContext('2d');
+            labelContext.fillStyle = 'rgba(9, 15, 22, 0.88)';
+            labelContext.fillRect(0, 0, labelCanvas.width, labelCanvas.height);
+            labelContext.strokeStyle = isFarmer ? '#a3e635' : '#fbbf24';
+            labelContext.lineWidth = 6;
+            labelContext.strokeRect(4, 4, labelCanvas.width - 8, labelCanvas.height - 8);
+            labelContext.fillStyle = '#ffffff';
+            labelContext.font = 'bold 42px sans-serif';
+            labelContext.textAlign = 'center';
+            labelContext.textBaseline = 'middle';
+            labelContext.fillText(name, labelCanvas.width / 2, labelCanvas.height / 2);
+            const label = addFarmMesh(npc, new farmThree.PlaneGeometry(2.35, 0.44),
+                new farmThree.MeshBasicMaterial({
+                    map: new farmThree.CanvasTexture(labelCanvas),
+                    transparent: true,
+                    side: farmThree.DoubleSide
+                }), 0, 2.65, 0.04, false);
+            label.userData.farmNpc = id;
+
+            const target = new farmThree.Mesh(
+                new farmThree.SphereGeometry(0.78, 8, 6),
+                new farmThree.MeshBasicMaterial({ transparent: true, opacity: 0, colorWrite: false })
+            );
+            target.position.set(0, 1.2, 0);
+            target.userData.farmNpc = id;
+            npc.add(target);
+            farmNpcTargets.push(target);
+            farmWorld.add(npc);
+            farmObstacles.push({ x, z, radius: 0.68 });
+
+            if (!isFarmer) {
+                const counter = addFarmMesh(npc, new farmThree.BoxGeometry(1.7, 0.72, 0.65),
+                    farmMaterial('#815431'), 0, 0.42, 0.68);
+                counter.userData.farmNpc = id;
+                if (id === 'toolseller') {
+                    [-0.46, 0, 0.46].forEach((offset, index) => {
+                        const bottleMaterial = farmMaterial(['#81c784', '#64b5f6', '#ce93d8'][index]);
+                        addFarmMesh(npc, new farmThree.CylinderGeometry(0.12, 0.15, 0.3, 8),
+                            bottleMaterial, offset, 0.9, 0.76, false);
+                        addFarmMesh(npc, new farmThree.CylinderGeometry(0.045, 0.06, 0.09, 8),
+                            bottleMaterial, offset, 1.09, 0.76, false);
+                    });
+                } else {
+                    [-0.46, 0, 0.46].forEach((offset, index) => {
+                        addFarmMesh(npc, new farmThree.SphereGeometry(0.16, 8, 6),
+                            farmMaterial(['#e77b43', '#dc4d59', '#83b854'][index]),
+                            offset, 0.93, 0.76, false);
+                    });
+                }
+            }
+        }
+
+        function createFarmField() {
+            farmPlots.length = 0;
+            farmPlotTargets.length = 0;
+            const width = FARM_FIELD_COLUMNS * FARM_FIELD_SPACING;
+            const depth = FARM_FIELD_ROWS * FARM_FIELD_SPACING;
+            const soil = addFarmMesh(
+                farmWorld,
+                new farmThree.BoxGeometry(width, 0.18, depth),
+                farmMaterial('#69442e'),
+                0,
+                FARM_FIELD_SURFACE_Y - 0.09,
+                FARM_FIELD_CENTER_Z
+            );
+            soil.userData.farmField = true;
+            farmPlotTargets.push(soil);
+
+            const border = farmMaterial('#8b6037');
+            addFarmMesh(farmWorld, new farmThree.BoxGeometry(width + 0.2, 0.18, 0.16),
+                border, 0, FARM_FIELD_SURFACE_Y + 0.04, FARM_FIELD_CENTER_Z - depth / 2);
+            addFarmMesh(farmWorld, new farmThree.BoxGeometry(width + 0.2, 0.18, 0.16),
+                border, 0, FARM_FIELD_SURFACE_Y + 0.04, FARM_FIELD_CENTER_Z + depth / 2);
+            addFarmMesh(farmWorld, new farmThree.BoxGeometry(0.16, 0.18, depth),
+                border, -width / 2, FARM_FIELD_SURFACE_Y + 0.04, FARM_FIELD_CENTER_Z);
+            addFarmMesh(farmWorld, new farmThree.BoxGeometry(0.16, 0.18, depth),
+                border, width / 2, FARM_FIELD_SURFACE_Y + 0.04, FARM_FIELD_CENTER_Z);
+
+            const furrowMaterial = farmMaterial('#523522');
+            for (let column = 1; column < FARM_FIELD_COLUMNS; column++) {
+                const x = (column - FARM_FIELD_COLUMNS / 2) * FARM_FIELD_SPACING;
+                addFarmMesh(farmWorld, new farmThree.BoxGeometry(0.025, 0.008, depth - 0.12),
+                    furrowMaterial, x, FARM_FIELD_SURFACE_Y + 0.004, FARM_FIELD_CENTER_Z, false);
+            }
+            for (let row = 1; row < FARM_FIELD_ROWS; row++) {
+                const z = FARM_FIELD_CENTER_Z + (FARM_FIELD_ROWS / 2 - row) * FARM_FIELD_SPACING;
+                addFarmMesh(farmWorld, new farmThree.BoxGeometry(width - 0.12, 0.008, 0.025),
+                    furrowMaterial, 0, FARM_FIELD_SURFACE_Y + 0.004, z, false);
+            }
+
+            farmTargetMarker = addFarmMesh(
+                farmWorld,
+                new farmThree.BoxGeometry(FARM_FIELD_SPACING * 0.9, 0.025, FARM_FIELD_SPACING * 0.9),
+                new farmThree.MeshBasicMaterial({
+                    color: '#b7f36b',
+                    transparent: true,
+                    opacity: 0.35,
+                    depthWrite: false
+                }),
+                0,
+                FARM_FIELD_SURFACE_Y + 0.025,
+                FARM_FIELD_CENTER_Z,
+                false
+            );
+            farmTargetMarker.visible = false;
+
+            for (let row = 0; row < FARM_FIELD_ROWS; row++) {
+                for (let column = 0; column < FARM_FIELD_COLUMNS; column++) {
+                    const index = row * FARM_FIELD_COLUMNS + column;
+                    const savedCrop = farmState.crops[index];
+                    const plot = {
+                        index,
+                        x: (column - (FARM_FIELD_COLUMNS - 1) / 2) * FARM_FIELD_SPACING,
+                        z: FARM_FIELD_CENTER_Z + ((FARM_FIELD_ROWS - 1) / 2 - row) * FARM_FIELD_SPACING,
+                        planted: savedCrop.planted,
+                        growth: savedCrop.growth,
+                        seedId: savedCrop.seedId,
+                        bonusYield: savedCrop.bonusYield,
+                        sprayRemaining: savedCrop.sprayRemaining,
+                        sprayMultiplier: savedCrop.sprayMultiplier,
+                        sprayTierId: savedCrop.sprayTierId,
+                        group: null
+                    };
+                    farmPlots.push(plot);
+                    if (plot.planted) growFarmPlant(plot);
+                }
+            }
+        }
+
+        function disposeFarmGroup(group) {
+            group.traverse(object => {
+                if (!object.isMesh) return;
+                object.geometry.dispose();
+                if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
+                else object.material.dispose();
+            });
+        }
+
+        function addFarmCropWeatherEffect(plant, weatherId) {
+            const addEffect = (geometry, color, x, y, z, options = {}) => {
+                const material = new farmThree.MeshStandardMaterial({
+                    color,
+                    emissive: color,
+                    emissiveIntensity: 0.18,
+                    transparent: Boolean(options.transparent),
+                    opacity: options.opacity || 1,
+                    roughness: 0.55
+                });
+                return addFarmMesh(plant, geometry, material, x, y, z, false);
+            };
+            if (weatherId === 'rain') {
+                [[-0.25, 0.95, 0.02], [0.2, 0.78, 0.1], [0.03, 1.12, -0.16]].forEach(([x, y, z]) => {
+                    addEffect(new farmThree.SphereGeometry(0.045, 6, 5), '#79d8f4', x, y, z);
+                });
+            } else if (weatherId === 'aurora') {
+                const halo = addEffect(new farmThree.TorusGeometry(0.43, 0.025, 6, 18),
+                    '#73f2d1', 0, 0.24, 0);
+                halo.rotation.x = Math.PI / 2;
+            } else if (weatherId === 'galaxy') {
+                [[-0.24, 1.02, 0], [0.25, 0.88, 0.12], [0.04, 1.22, -0.1]].forEach(([x, y, z]) => {
+                    addEffect(new farmThree.OctahedronGeometry(0.09, 0), '#d7b8ff', x, y, z);
+                });
+            } else if (weatherId === 'thunder') {
+                const bolt = addEffect(new farmThree.ConeGeometry(0.08, 0.5, 5),
+                    '#ffe36e', 0.02, 1.07, 0);
+                bolt.rotation.z = Math.PI;
+            } else if (weatherId === 'cotton') {
+                [[-0.24, 0.92, 0], [0, 1.02, 0.12], [0.23, 0.91, -0.04]].forEach(([x, y, z]) => {
+                    const puff = addEffect(new farmThree.SphereGeometry(0.13, 7, 6),
+                        '#f5f8ff', x, y, z);
+                    puff.scale.set(1.2, 0.85, 0.9);
+                });
+            }
+        }
+
+        function growFarmPlant(plot) {
+            if (plot.group) {
+                farmWorld.remove(plot.group);
+                disposeFarmGroup(plot.group);
+                plot.group = null;
+            }
+            if (!plot.planted) return;
+
+            const plant = new farmThree.Group();
+            plant.position.set(plot.x, FARM_FIELD_SURFACE_Y + 0.02, plot.z);
+            const ripe = plot.growth >= 1;
+            const seed = FARM_SEEDS.find(entry => entry.id === plot.seedId) || FARM_SEEDS[FARM_SEEDS.length - 1];
+            const weather = FARM_WEATHERS[farmWeatherIndex];
+            const stemMaterial = farmMaterial(ripe ? '#8a6a32' : '#347a37');
+            const leafMaterial = farmMaterial(ripe ? '#d2a83c' : seed.leaf, {
+                emissive: ['aurora', 'galaxy'].includes(weather.id) ? weather.leaf : '#000000',
+                emissiveIntensity: weather.id === 'galaxy' ? 0.32 : 0.18
+            });
+            const fruitMaterial = farmMaterial(seed.fruit, {
+                emissive: weather.id === 'galaxy' ? '#9a6cff' : '#4d2508',
+                emissiveIntensity: weather.id === 'galaxy' ? 0.7 : 0.15
+            });
+            const addStem = (height, x = 0, z = 0, radius = 0.055) =>
+                addFarmMesh(plant, new farmThree.CylinderGeometry(radius * 0.7, radius, height, 6),
+                    stemMaterial, x, height / 2, z);
+            const addLeaf = (x, y, z, rotation = 0, width = 1.5, depth = 0.75) => {
+                const leaf = addFarmMesh(plant, new farmThree.SphereGeometry(0.24, 8, 6),
+                    leafMaterial, x, y, z);
+                leaf.scale.set(width, 0.38, depth);
+                leaf.rotation.z = rotation;
+                return leaf;
+            };
+            const addFruit = (geometry, x, y, z, scaleX = 1, scaleY = 1, scaleZ = 1) => {
+                const fruit = addFarmMesh(plant, geometry, fruitMaterial, x, y, z);
+                fruit.scale.set(scaleX, scaleY, scaleZ);
+                return fruit;
+            };
+
+            switch (plot.seedId) {
+                case 'cosmic':
+                    addStem(0.82, 0, 0, 0.035);
+                    [[0, 0.92, 0], [-0.27, 0.67, 0.08], [0.25, 0.7, -0.04]].forEach(([x, y, z], index) => {
+                        const crystal = addFarmMesh(plant, new farmThree.OctahedronGeometry(index ? 0.16 : 0.24),
+                            fruitMaterial, x, y, z);
+                        crystal.rotation.y = index * 0.7;
+                    });
+                    addLeaf(-0.2, 0.35, 0.02, -0.5);
+                    addLeaf(0.2, 0.45, -0.02, 0.5);
+                    break;
+                case 'moonflower':
+                    addStem(0.82, 0, 0, 0.035);
+                    for (let petal = 0; petal < 6; petal++) {
+                        const angle = petal * Math.PI / 3;
+                        const flower = addFarmMesh(plant, new farmThree.SphereGeometry(0.19, 8, 6),
+                            fruitMaterial, Math.cos(angle) * 0.18, 0.83, Math.sin(angle) * 0.18);
+                        flower.scale.set(1.3, 0.55, 0.8);
+                    }
+                    addFarmMesh(plant, new farmThree.SphereGeometry(0.11, 8, 6),
+                        farmMaterial('#f5cf62'), 0, 0.84, 0);
+                    addLeaf(-0.21, 0.35, 0.02, -0.4);
+                    addLeaf(0.2, 0.52, -0.03, 0.42);
+                    break;
+                case 'watermelon':
+                    addStem(0.2, 0, 0, 0.045);
+                    addLeaf(-0.33, 0.16, 0.05, -0.25, 1.7, 0.65);
+                    addLeaf(0.34, 0.17, -0.04, 0.24, 1.7, 0.65);
+                    addLeaf(0.03, 0.2, 0.28, 0.04, 1.55, 0.7);
+                    if (ripe) {
+                        const melon = addFruit(new farmThree.SphereGeometry(0.38, 12, 8),
+                            0.12, 0.28, -0.14, 1.35, 0.82, 1);
+                        melon.rotation.z = -0.28;
+                        [-0.27, -0.08, 0.12, 0.3].forEach(offset => {
+                            const stripe = addFarmMesh(plant, new farmThree.SphereGeometry(0.035, 6, 5),
+                                farmMaterial('#1f5b32'), 0.12 + offset, 0.29, -0.14);
+                            stripe.scale.set(0.14, 0.65, 1.15);
+                            stripe.rotation.z = -0.28;
+                        });
+                    }
+                    break;
+                case 'pumpkin':
+                    addStem(0.28, 0, 0, 0.055);
+                    addLeaf(-0.34, 0.2, 0.04, -0.3);
+                    addLeaf(0.34, 0.22, 0, 0.3);
+                    if (ripe) {
+                        addFruit(new farmThree.SphereGeometry(0.38, 12, 8), 0, 0.32, 0, 1.35, 0.95, 1.25);
+                        for (let rib = 0; rib < 6; rib++) {
+                            const angle = rib * Math.PI / 3;
+                            const lobe = addFarmMesh(plant, new farmThree.SphereGeometry(0.11, 8, 6),
+                                fruitMaterial, Math.cos(angle) * 0.27, 0.31, Math.sin(angle) * 0.27);
+                            lobe.scale.set(0.7, 0.95, 0.7);
+                        }
+                    }
+                    break;
+                case 'strawberry':
+                    addStem(0.42, 0, 0, 0.04);
+                    [[-0.2, 0.29, 0], [0.2, 0.34, 0.04], [0, 0.4, -0.1]].forEach(([x, y, z], index) =>
+                        addLeaf(x, y, z, index % 2 ? 0.32 : -0.32, 1.25, 0.7));
+                    if (ripe) {
+                        [[-0.18, 0.22, 0.12], [0.18, 0.24, -0.05], [0, 0.19, -0.2]].forEach(([x, y, z]) => {
+                            const berry = addFruit(new farmThree.ConeGeometry(0.13, 0.27, 8),
+                                x, y, z, 0.85, 1, 0.85);
+                            berry.rotation.z = Math.PI;
+                        });
+                    }
+                    break;
+                case 'tomato':
+                    addStem(0.78, 0, 0, 0.045);
+                    addLeaf(-0.24, 0.34, 0.02, -0.4);
+                    addLeaf(0.25, 0.48, -0.04, 0.4);
+                    addLeaf(-0.18, 0.67, 0.03, -0.28);
+                    addLeaf(0.17, 0.73, -0.02, 0.28);
+                    if (ripe) {
+                        [[-0.21, 0.48, 0.12], [0.19, 0.55, -0.12], [0, 0.36, -0.2]].forEach(([x, y, z]) =>
+                            addFruit(new farmThree.SphereGeometry(0.15, 9, 7), x, y, z, 1, 0.9, 1));
+                    }
+                    break;
+                case 'corn':
+                    addStem(1.0, 0, 0, 0.065);
+                    [[-0.22, 0.34, -0.35], [0.24, 0.51, 0.35], [-0.2, 0.7, -0.32], [0.19, 0.86, 0.3]]
+                        .forEach(([x, y, rotation], index) => {
+                            const blade = addLeaf(x, y, 0, rotation, 1.9, 0.42);
+                            blade.rotation.y = index % 2 ? 0.3 : -0.3;
+                        });
+                    if (ripe) {
+                        const cob = addFruit(new farmThree.CylinderGeometry(0.12, 0.15, 0.43, 8),
+                            0.15, 0.6, 0.08);
+                        cob.rotation.z = -0.3;
+                    }
+                    break;
+                case 'carrot':
+                    addStem(0.65, 0, 0, 0.035);
+                    for (let frond = 0; frond < 5; frond++) {
+                        const angle = frond * Math.PI * 2 / 5;
+                        const leaf = addLeaf(Math.cos(angle) * 0.16, 0.58, Math.sin(angle) * 0.16,
+                            Math.cos(angle) * 0.55, 1.9, 0.38);
+                        leaf.rotation.y = angle;
+                    }
+                    if (ripe) {
+                        const root = addFruit(new farmThree.ConeGeometry(0.19, 0.55, 8),
+                            0, 0.2, 0, 0.9, 1, 0.9);
+                        root.rotation.z = Math.PI;
+                    }
+                    break;
+                case 'wheat':
+                    for (let stalk = 0; stalk < 3; stalk++) {
+                        const x = (stalk - 1) * 0.17;
+                        addStem(0.82 + (stalk === 1 ? 0.14 : 0), x, (stalk - 1) * 0.05, 0.022);
+                        addLeaf(x - 0.12, 0.35, 0, -0.55, 1.7, 0.32);
+                        addLeaf(x + 0.1, 0.53, 0, 0.5, 1.7, 0.32);
+                        if (ripe) {
+                            const grain = addFruit(new farmThree.ConeGeometry(0.09, 0.28, 6),
+                                x, 0.91 + (stalk === 1 ? 0.14 : 0), (stalk - 1) * 0.05, 1, 1, 1);
+                            grain.rotation.z = Math.PI;
+                        }
+                    }
+                    break;
+                case 'mango':
+                    addStem(0.82, 0, 0, 0.09);
+                    addStem(0.48, -0.2, 0, 0.045).rotation.z = -0.72;
+                    addStem(0.45, 0.22, 0.02, 0.045).rotation.z = 0.68;
+                    [[-0.28, 0.75, 0], [0, 0.93, 0.02], [0.28, 0.74, -0.02]]
+                        .forEach(([x, y, z], index) => {
+                            const canopy = addLeaf(x, y, z, index % 2 ? 0 : 0.2, 1.8, 1.2);
+                            canopy.scale.y = 0.58;
+                        });
+                    if (ripe) {
+                        [-0.2, 0.18].forEach((x, index) => {
+                            const mango = addFruit(new farmThree.SphereGeometry(0.17, 9, 7),
+                                x, 0.62 + index * 0.08, 0.15, 0.85, 1.45, 0.78);
+                            mango.rotation.z = x < 0 ? -0.25 : 0.24;
+                        });
+                    }
+                    break;
+                case 'coffee':
+                    addStem(0.55, -0.16, 0, 0.055);
+                    addStem(0.62, 0.16, 0, 0.055);
+                    [[-0.3, 0.32, 0], [0.3, 0.38, 0], [-0.26, 0.6, 0.02],
+                        [0.26, 0.66, -0.02], [0, 0.78, 0.04]].forEach(([x, y, z], index) =>
+                        addLeaf(x, y, z, index % 2 ? 0.34 : -0.34, 1.15, 0.68));
+                    if (ripe) {
+                        [[-0.18, 0.43, 0.18], [0.16, 0.53, -0.16],
+                            [-0.08, 0.68, 0.12], [0.2, 0.3, 0.1]].forEach(([x, y, z]) =>
+                            addFruit(new farmThree.SphereGeometry(0.09, 8, 6), x, y, z, 0.9, 1.15, 0.9));
+                    }
+                    break;
+                case 'pomelo':
+                    addStem(0.78, 0, 0, 0.09);
+                    [[-0.27, 0.72, 0.02], [0, 0.95, 0], [0.28, 0.72, -0.02],
+                        [-0.12, 0.83, 0.2], [0.14, 0.84, -0.18]].forEach(([x, y, z], index) =>
+                        addLeaf(x, y, z, index % 2 ? 0.18 : -0.18, 1.55, 1.05));
+                    if (ripe) {
+                        [[-0.2, 0.66, 0.16], [0.19, 0.7, -0.14]].forEach(([x, y, z]) =>
+                            addFruit(new farmThree.SphereGeometry(0.19, 10, 8), x, y, z, 1.15, 1.1, 1.15));
+                    }
+                    break;
+                default:
+                    addStem(0.5, 0, 0, 0.045);
+                    addLeaf(-0.25, 0.34, 0.02, -0.36);
+                    addLeaf(0.24, 0.43, 0.02, 0.36);
+                    addLeaf(-0.15, 0.57, -0.04, -0.3);
+                    if (ripe) {
+                        addFruit(new farmThree.SphereGeometry(0.25, 10, 8),
+                            0, 0.25, 0.02, 1.1, 0.9, 1.05);
+                        addFarmMesh(plant, new farmThree.ConeGeometry(0.1, 0.16, 7),
+                            stemMaterial, 0, 0.52, 0);
+                    }
+                    break;
+            }
+            addFarmCropWeatherEffect(plant, weather.id);
+            const sprayMultiplier = plot.sprayRemaining > 0 ? plot.sprayMultiplier : 1;
+            plant.scale.setScalar((0.35 + Math.max(0, plot.growth) * 0.65) * sprayMultiplier);
+            farmWorld.add(plant);
+            plot.group = plant;
+        }
+
+        function buildFarmScene() {
+            farmScene = new farmThree.Scene();
+            farmScene.background = new farmThree.Color('#9ed7f2');
+            farmScene.fog = new farmThree.Fog('#b9deeb', 35, 78);
+            farmWorld = new farmThree.Group();
+            farmScene.add(farmWorld);
+
+            const grass = addFarmMesh(
+                farmWorld,
+                new farmThree.PlaneGeometry(90, 90),
+                farmMaterial('#6b9b4a', { roughness: 1 }),
+                0, -0.08, 0,
+                false
+            );
+            grass.rotation.x = -Math.PI / 2;
+            grass.receiveShadow = true;
+
+            const path = addFarmMesh(farmWorld, new farmThree.BoxGeometry(1.9, 0.025, 38),
+                farmMaterial('#9c8058'), 0, -0.025, -1, false);
+            path.receiveShadow = true;
+            for (let i = 0; i < 80; i++) {
+                const x = (Math.random() - 0.5) * 24;
+                const z = (Math.random() - 0.5) * 28;
+                if (Math.abs(x) < 1.25 && z > -17 && z < 12) continue;
+                const flower = addFarmMesh(
+                    farmWorld,
+                    new farmThree.SphereGeometry(0.035 + Math.random() * 0.025, 5, 4),
+                    farmMaterial(i % 4 === 0 ? '#f5da77' : '#d5efaa'),
+                    x, 0.035, z, false
+                );
+                flower.scale.y = 0.5;
+            }
+
+            addFarmFence();
+            addFarmHouse(-8.5, -12.5);
+            addFarmHouse(8.5, -13.5, { barn: true });
+            [
+                [-11, -7, 0.9], [11, -7, 1.0], [-10, 4, 0.72], [10, 4, 0.8],
+                [-7, 9, 0.75], [7, 9, 0.82], [-5.5, -17.5, 0.82], [5.5, -18, 0.9]
+            ].forEach(tree => addFarmTree(...tree));
+
+            const hayMaterial = farmMaterial('#d0a54b');
+            [[-6, -8], [6.8, -8.5], [10, -5]].forEach(([x, z]) => {
+                const bale = addFarmMesh(farmWorld, new farmThree.BoxGeometry(1.2, 0.85, 0.9),
+                    hayMaterial, x, 0.43, z);
+                bale.rotation.y = z * 0.02;
+            });
+
+            const shed = new farmThree.Group();
+            shed.position.set(0, 0, -19);
+            addFarmMesh(shed, new farmThree.BoxGeometry(5.4, 3.2, 3.8),
+                farmMaterial('#c8b58c'), 0, 1.6, 0);
+            addFarmMesh(shed, new farmThree.ConeGeometry(4.0, 1.8, 4),
+                farmMaterial('#52645a'), 0, 3.75, 0).rotation.y = Math.PI / 4;
+            addFarmMesh(shed, new farmThree.BoxGeometry(1.7, 2.35, 0.12),
+                farmMaterial('#493723'), 0, 1.17, 1.98);
+            farmWorld.add(shed);
+            farmObstacles.push({ x: 0, z: -19, radius: 4.2 });
+
+            createFarmNpc('farmer', 'Chị nông dân', -2.8, 3.8, '#d58a55', '#4f8e4d', '#d9b45c', true);
+            createFarmNpc('buyer', 'Anh bán đồ', 2.8, 3.8, '#4d88b7', '#9c6a3c', '#52785c', false);
+            createFarmNpc('toolseller', 'Anh bán dụng cụ', -6.5, 3.8, '#508c94', '#466b79', '#9b77bb', false);
+
+            createFarmField();
+
+            farmCamera = new farmThree.PerspectiveCamera(72, 1, 0.1, 100);
+            farmCamera.rotation.order = 'YXZ';
+            farmCamera.position.set(0, 1.68, 8);
+            farmScene.add(farmCamera);
+            updateFarmHeldItemMesh();
+            farmRaycaster = new farmThree.Raycaster();
+            farmAimDirection = new farmThree.Vector3();
+
+            const can = new farmThree.Group();
+            const canMaterial = farmMaterial('#426f80', { metalness: 0.38, roughness: 0.3 });
+            const skinMaterial = farmMaterial('#d4a47b');
+            addFarmMesh(can, new farmThree.CylinderGeometry(0.13, 0.17, 0.32, 12),
+                canMaterial, 0, 0, 0);
+            addFarmMesh(can, new farmThree.CylinderGeometry(0.065, 0.09, 0.37, 8),
+                canMaterial, 0.2, 0.1, -0.04).rotation.z = -0.8;
+            addFarmMesh(can, new farmThree.TorusGeometry(0.13, 0.035, 6, 12, Math.PI),
+                canMaterial, 0, 0.18, 0).rotation.z = Math.PI;
+            addFarmMesh(can, new farmThree.BoxGeometry(0.13, 0.36, 0.16),
+                skinMaterial, -0.15, -0.24, 0.02).rotation.z = -0.35;
+            can.position.set(0.58, -0.43, -0.82);
+            can.rotation.set(-0.15, -0.22, -0.12);
+            farmCamera.add(can);
+            farmWateringCan = can;
+
+            farmScene.add(new farmThree.HemisphereLight('#e7f6ff', '#586741', 2.0));
+            const sun = new farmThree.DirectionalLight('#fff2d6', 2.2);
+            sun.position.set(-12, 20, 10);
+            sun.castShadow = true;
+            sun.shadow.mapSize.set(768, 768);
+            sun.shadow.camera.left = -24;
+            sun.shadow.camera.right = 24;
+            sun.shadow.camera.top = 24;
+            sun.shadow.camera.bottom = -24;
+            farmScene.add(sun);
+
+            farmParticleGeometry = new farmThree.SphereGeometry(0.055, 6, 5);
+            farmWaterMaterial = new farmThree.MeshBasicMaterial({ color: '#81e5ff' });
+            farmHarvestMaterial = new farmThree.MeshBasicMaterial({ color: '#ffe56b' });
+            farmWeatherMaterial = new farmThree.MeshBasicMaterial({ color: '#79d8f4' });
+            farmSunLight = sun;
+            farmWeatherElapsed = 0;
+            farmWeatherEffectElapsed = 0;
+            setFarmWeather(0, true);
+            updateFarmCounters();
+        }
+
+        function setFarmWeather(index, initial = false) {
+            farmWeatherIndex = index % FARM_WEATHERS.length;
+            const weather = FARM_WEATHERS[farmWeatherIndex];
+            document.getElementById('farm-weather').textContent = `${weather.icon} ${weather.name}`;
+            farmScene.background.set(weather.sky);
+            farmScene.fog.color.set(weather.fog);
+            farmWeatherMaterial.color.set(weather.id === 'rain' ? '#79d8f4'
+                : weather.id === 'aurora' ? '#70f0cb'
+                    : weather.id === 'galaxy' ? '#d5b8ff'
+                        : weather.id === 'thunder' ? '#ffe36e' : '#f5f8ff');
+
+            if (farmWeatherGroup) {
+                farmScene.remove(farmWeatherGroup);
+                disposeFarmGroup(farmWeatherGroup);
+            }
+            farmWeatherObjects = [];
+            farmWeatherGroup = new farmThree.Group();
+            farmScene.add(farmWeatherGroup);
+
+            if (weather.id === 'rain' || weather.id === 'thunder') {
+                for (let index = 0; index < 70; index++) {
+                    const drop = addFarmMesh(
+                        farmWeatherGroup,
+                        new farmThree.BoxGeometry(0.025, weather.id === 'thunder' ? 0.32 : 0.24, 0.025),
+                        new farmThree.MeshBasicMaterial({
+                            color: weather.id === 'thunder' ? '#b9c9d8' : '#83ddf5',
+                            transparent: true,
+                            opacity: 0.68
+                        }),
+                        0, 0, 0,
+                        false
+                    );
+                    farmWeatherObjects.push({
+                        mesh: drop,
+                        kind: 'rain',
+                        offsetX: (Math.random() - 0.5) * 22,
+                        offsetZ: (Math.random() - 0.5) * 22,
+                        height: Math.random() * 12,
+                        speed: 10 + Math.random() * 8
+                    });
+                }
+            } else if (weather.id === 'aurora') {
+                ['#56e0c2', '#8f78ff', '#69a9ef'].forEach((color, band) => {
+                    const ribbon = addFarmMesh(
+                        farmWeatherGroup,
+                        new farmThree.PlaneGeometry(25, 2.8 + band * 0.45),
+                        new farmThree.MeshStandardMaterial({
+                            color,
+                            emissive: color,
+                            emissiveIntensity: 0.42,
+                            transparent: true,
+                            opacity: 0.22,
+                            side: farmThree.DoubleSide,
+                            depthWrite: false,
+                            roughness: 1
+                        }),
+                        0, 8.5 + band * 0.8, -20 - band * 2,
+                        false
+                    );
+                    ribbon.rotation.y = (band - 1) * 0.12;
+                    ribbon.rotation.z = (band - 1) * 0.08;
+                    farmWeatherObjects.push({ mesh: ribbon, kind: 'aurora', phase: band });
+                });
+            } else if (weather.id === 'galaxy') {
+                for (let index = 0; index < 90; index++) {
+                    const star = addFarmMesh(
+                        farmWeatherGroup,
+                        new farmThree.SphereGeometry(0.035 + Math.random() * 0.045, 5, 4),
+                        new farmThree.MeshBasicMaterial({
+                            color: index % 8 === 0 ? '#dda8ff' : '#f5eaff',
+                            transparent: true,
+                            opacity: 0.7 + Math.random() * 0.3
+                        }),
+                        (Math.random() - 0.5) * 35,
+                        3 + Math.random() * 12,
+                        -12 - Math.random() * 24,
+                        false
+                    );
+                    farmWeatherObjects.push({ mesh: star, kind: 'star', phase: Math.random() * Math.PI * 2 });
+                }
+            } else if (weather.id === 'cotton') {
+                for (let cloud = 0; cloud < 9; cloud++) {
+                    const cloudX = (Math.random() - 0.5) * 28;
+                    const cloudY = 4.5 + Math.random() * 4;
+                    const cloudZ = -12 - Math.random() * 24;
+                    for (let puff = 0; puff < 5; puff++) {
+                        const mesh = addFarmMesh(
+                            farmWeatherGroup,
+                            new farmThree.SphereGeometry(0.65 + Math.random() * 0.35, 7, 6),
+                            new farmThree.MeshBasicMaterial({
+                                color: '#f5f8ff',
+                                transparent: true,
+                                opacity: 0.72,
+                                depthWrite: false
+                            }),
+                            cloudX + (puff - 2) * 0.7,
+                            cloudY + (Math.random() - 0.5) * 0.35,
+                            cloudZ,
+                            false
+                        );
+                        farmWeatherObjects.push({ mesh, kind: 'cotton', speed: 0.12 + Math.random() * 0.08 });
+                    }
+                }
+            }
+
+            if (!initial) {
+                farmPlots.forEach(plot => {
+                    if (plot.planted) growFarmPlant(plot);
+                });
+                setFarmStatus(`Thời tiết đổi thành ${weather.name}. Cây trồng nhận hiệu ứng riêng!`);
+            }
+        }
+
+        function updateFarmWeather(delta, timestamp) {
+            farmWeatherElapsed += delta;
+            farmWeatherEffectElapsed += delta;
+            if (farmWeatherElapsed >= FARM_WEATHER_DURATION) {
+                farmWeatherElapsed %= FARM_WEATHER_DURATION;
+                setFarmWeather(farmWeatherIndex + 1);
+            }
+
+            const weather = FARM_WEATHERS[farmWeatherIndex];
+            farmWeatherObjects.forEach(item => {
+                if (item.kind === 'rain') {
+                    item.height -= item.speed * delta;
+                    if (item.height < 0) item.height = 10 + Math.random() * 5;
+                    item.mesh.position.set(
+                        farmCamera.position.x + item.offsetX,
+                        item.height,
+                        farmCamera.position.z + item.offsetZ
+                    );
+                } else if (item.kind === 'star') {
+                    item.mesh.material.opacity = 0.55 + 0.4 * Math.sin(timestamp * 0.003 + item.phase);
+                } else if (item.kind === 'aurora') {
+                    item.mesh.position.x = Math.sin(timestamp * 0.00025 + item.phase) * 1.8;
+                } else if (item.kind === 'cotton') {
+                    item.mesh.position.x += item.speed * delta;
+                    if (item.mesh.position.x > 18) item.mesh.position.x = -18;
+                }
+            });
+
+            if (farmWeatherFlash > 0) {
+                farmWeatherFlash = Math.max(0, farmWeatherFlash - delta);
+                farmSunLight.intensity = farmWeatherFlash > 0 ? 6.5 : 2.2;
+            }
+            if (farmWeatherEffectElapsed < 5) return;
+            farmWeatherEffectElapsed %= 5;
+
+            const plantedPlots = farmPlots.filter(plot => plot.planted && plot.growth < 1);
+            if (!plantedPlots.length) return;
+            const applyGrowth = (plot, amount) => {
+                plot.growth = Math.min(1, plot.growth + amount);
+                farmState.crops[plot.index].growth = plot.growth;
+                growFarmPlant(plot);
+            };
+            if (weather.id === 'rain' || weather.id === 'aurora' || weather.id === 'cotton') {
+                plantedPlots.forEach(plot => {
+                    applyGrowth(plot, weather.growth);
+                    if (weather.id === 'cotton' && plot.bonusYield < 1) {
+                        plot.bonusYield = 1;
+                        farmState.crops[plot.index].bonusYield = 1;
+                    }
+                    if (weather.id === 'rain') spawnFarmParticles(plot, farmWeatherMaterial, 3, 0.7);
+                    if (weather.id === 'cotton') spawnFarmParticles(plot, farmWeatherMaterial, 2, 0.45);
+                });
+            } else {
+                const plot = plantedPlots[Math.floor(Math.random() * plantedPlots.length)];
+                applyGrowth(plot, weather.id === 'thunder' ? 0.34 : weather.growth);
+                if (weather.id === 'galaxy') {
+                    plot.bonusYield = Math.min(2, plot.bonusYield + 1);
+                    farmState.crops[plot.index].bonusYield = plot.bonusYield;
+                } else {
+                    farmWeatherFlash = 0.24;
+                    spawnFarmParticles(plot, farmWeatherMaterial, 20, 2.7);
+                }
+            }
+            updateFarmCounters();
+            saveFarmState();
+        }
+
+        function updateFarmTimers(delta) {
+            let shouldSave = false;
+            const depletedSeedStock = FARM_SEEDS.some(seed =>
+                farmState.seedStock[seed.id] < FARM_SEED_STOCK_LIMIT
+            );
+            if (depletedSeedStock) {
+                farmState.seedRestockElapsed += delta;
+                if (farmState.seedRestockElapsed >= FARM_SEED_RESTOCK_SECONDS) {
+                    FARM_SEEDS.forEach(seed => {
+                        farmState.seedStock[seed.id] = FARM_SEED_STOCK_LIMIT;
+                    });
+                    farmState.seedRestockElapsed = 0;
+                    setFarmStatus('Kho hạt giống đã được bổ sung đầy đủ.');
+                    if (farmShopNpcId === 'farmer' && !farmShopPanel.classList.contains('hidden')) {
+                        renderFarmShop();
+                    }
+                    shouldSave = true;
+                }
+            } else {
+                farmState.seedRestockElapsed = 0;
+            }
+
+            let hasTimedSpray = false;
+            farmPlots.forEach(plot => {
+                if (!plot.planted || plot.sprayRemaining <= 0) return;
+                hasTimedSpray = true;
+                plot.sprayRemaining = Math.max(0, plot.sprayRemaining - delta);
+                const savedCrop = farmState.crops[plot.index];
+                savedCrop.sprayRemaining = plot.sprayRemaining;
+                if (plot.sprayRemaining === 0) {
+                    plot.sprayMultiplier = 1;
+                    plot.sprayTierId = null;
+                    savedCrop.sprayMultiplier = 1;
+                    savedCrop.sprayTierId = null;
+                    growFarmPlant(plot);
+                    shouldSave = true;
+                }
+            });
+
+            const hasTimedWheel = farmState.wheelRemaining > 0;
+            if (hasTimedWheel && !farmWheelSpinning) {
+                const previousSeconds = Math.ceil(farmState.wheelRemaining);
+                farmState.wheelRemaining = Math.max(0, farmState.wheelRemaining - delta);
+                if (Math.ceil(farmState.wheelRemaining) !== previousSeconds ||
+                    farmState.wheelRemaining === 0) {
+                    updateFarmWheelStatus();
+                }
+                if (farmState.wheelRemaining === 0) {
+                    farmState.wheelMultiplier = 1;
+                    setFarmStatus('Hết thời gian áp dụng hệ số vòng quay.');
+                    shouldSave = true;
+                }
+            }
+
+            if (depletedSeedStock || hasTimedSpray || hasTimedWheel) {
+                farmPeriodicSaveElapsed += delta;
+                if (farmPeriodicSaveElapsed >= 1) {
+                    farmPeriodicSaveElapsed %= 1;
+                    shouldSave = true;
+                }
+            } else {
+                farmPeriodicSaveElapsed = 0;
+            }
+            if (shouldSave) saveFarmState();
+        }
+
+        function resizeFarmRenderer() {
+            if (!farmRenderer || !farmCamera) return;
+            const bounds = farmCanvas.getBoundingClientRect();
+            const width = Math.max(1, Math.floor(bounds.width));
+            const height = Math.max(1, Math.floor(bounds.height));
+            if (farmRenderer.domElement.width === Math.floor(width * farmRenderer.getPixelRatio()) &&
+                farmRenderer.domElement.height === Math.floor(height * farmRenderer.getPixelRatio())) return;
+            farmRenderer.setSize(width, height, false);
+            farmCamera.aspect = width / height;
+            farmCamera.updateProjectionMatrix();
+        }
+
+        async function startFarm3D() {
+            if (farmAnimationFrame || currentView !== 'farm' || document.hidden) return;
+            const errorElement = document.getElementById('farm-load-error');
+            errorElement.classList.add('hidden');
+            try {
+                if (!farmRenderer) {
+                    if (!farmInitPromise) {
+                        farmInitPromise = (async () => {
+                            farmThree = await import(FARM_THREE_MODULE_URL);
+                            if (currentView !== 'farm') return;
+                            farmRenderer = new farmThree.WebGLRenderer({
+                                canvas: farmCanvas,
+                                antialias: true,
+                                powerPreference: 'low-power'
+                            });
+                            farmRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+                            farmRenderer.shadowMap.enabled = true;
+                            farmRenderer.shadowMap.type = farmThree.PCFSoftShadowMap;
+                            farmRenderer.outputColorSpace = farmThree.SRGBColorSpace;
+                            buildFarmScene();
+                        })().finally(() => {
+                            farmInitPromise = null;
+                        });
+                    }
+                    await farmInitPromise;
+                }
+                if (currentView !== 'farm' || !farmRenderer) return;
+                resizeFarmRenderer();
+                farmCanvas.focus({ preventScroll: true });
+                setFarmStatus('Bấm vào cảnh để khóa chuột; ngắm NPC hoặc ô đất rồi nhấn E.');
+                farmLastFrame = 0;
+                farmAnimationFrame = window.requestAnimationFrame(renderFarmFrame);
+            } catch (error) {
+                console.error('Không thể khởi tạo nông trại 3D:', error);
+                errorElement.textContent =
+                    'Không tải được thư viện 3D. Hãy kiểm tra kết nối mạng rồi mở lại Nông Trại 3D.';
+                errorElement.classList.remove('hidden');
+                setFarmStatus('Không thể khởi tạo cảnh 3D.', true);
+            }
+        }
+
+        function stopFarm3D() {
+            if (farmAnimationFrame) window.cancelAnimationFrame(farmAnimationFrame);
+            farmAnimationFrame = 0;
+            farmLastFrame = 0;
+            farmDragPointerId = null;
+            farmPreviousPointer = null;
+            if (document.pointerLockElement === farmCanvas) document.exitPointerLock();
+            Object.keys(farmKeys).forEach(code => { farmKeys[code] = false; });
+        }
+
+        function updateFarmMovement(delta) {
+            if (!farmCamera || delta <= 0) return;
+            const forward = Number(Boolean(farmKeys.KeyW || farmKeys.ArrowUp)) -
+                Number(Boolean(farmKeys.KeyS || farmKeys.ArrowDown));
+            const strafe = Number(Boolean(farmKeys.KeyD || farmKeys.ArrowRight)) -
+                Number(Boolean(farmKeys.KeyA || farmKeys.ArrowLeft));
+            if (!forward && !strafe) return;
+            const magnitude = Math.hypot(forward, strafe);
+            const speed = 5.3 * delta / magnitude;
+            const directionX = -Math.sin(farmYaw);
+            const directionZ = -Math.cos(farmYaw);
+            const rightX = Math.cos(farmYaw);
+            const rightZ = -Math.sin(farmYaw);
+            const moveX = (directionX * forward + rightX * strafe) * speed;
+            const moveZ = (directionZ * forward + rightZ * strafe) * speed;
+            const canOccupy = (x, z) => farmObstacles.every(obstacle =>
+                Math.hypot(x - obstacle.x, z - obstacle.z) >= obstacle.radius + 0.35
+            );
+            const nextX = Math.max(-12.2, Math.min(12.2, farmCamera.position.x + moveX));
+            const nextZ = Math.max(-14.8, Math.min(11.5, farmCamera.position.z + moveZ));
+
+            if (canOccupy(nextX, farmCamera.position.z)) farmCamera.position.x = nextX;
+            if (canOccupy(farmCamera.position.x, nextZ)) farmCamera.position.z = nextZ;
+        }
+
+        function updateFarmTarget() {
+            farmCamera.getWorldDirection(farmAimDirection);
+            farmRaycaster.set(farmCamera.position, farmAimDirection);
+            const npcHit = farmRaycaster.intersectObjects(farmNpcTargets, false)[0];
+            if (npcHit && npcHit.distance <= 4.5) {
+                farmTargetPlot = null;
+                farmTargetMarker.visible = false;
+                farmTargetNpc = npcHit.object.userData.farmNpc;
+                farmPrompt.textContent = farmTargetNpc === 'farmer'
+                    ? 'Chị nông dân • Nhấn E để mua hạt giống'
+                    : farmTargetNpc === 'buyer'
+                        ? 'Anh bán đồ • Nhấn E để bán nông sản'
+                        : 'Anh bán dụng cụ • Nhấn E để mua bình xịt';
+                return;
+            }
+            farmTargetNpc = null;
+            const hit = farmRaycaster.intersectObjects(farmPlotTargets, false)[0];
+            let nextTarget = null;
+            if (hit && hit.distance <= 5.5) {
+                const width = FARM_FIELD_COLUMNS * FARM_FIELD_SPACING;
+                const depth = FARM_FIELD_ROWS * FARM_FIELD_SPACING;
+                const column = Math.max(0, Math.min(
+                    FARM_FIELD_COLUMNS - 1,
+                    Math.floor((hit.point.x + width / 2) / FARM_FIELD_SPACING)
+                ));
+                const row = Math.max(0, Math.min(
+                    FARM_FIELD_ROWS - 1,
+                    Math.floor((FARM_FIELD_CENTER_Z + depth / 2 - hit.point.z) / FARM_FIELD_SPACING)
+                ));
+                nextTarget = farmPlots[row * FARM_FIELD_COLUMNS + column];
+            }
+            if (!nextTarget) {
+                let bestAlignment = 0.94;
+                farmPlots.forEach(plot => {
+                    const deltaX = plot.x - farmCamera.position.x;
+                    const deltaZ = plot.z - farmCamera.position.z;
+                    const distance = Math.hypot(deltaX, deltaZ);
+                    if (distance > 5.5) return;
+                    const alignment = (
+                        -deltaX * Math.sin(farmYaw) - deltaZ * Math.cos(farmYaw)
+                    ) / distance;
+                    if (alignment > bestAlignment) {
+                        bestAlignment = alignment;
+                        nextTarget = plot;
+                    }
+                });
+            }
+            farmTargetPlot = nextTarget;
+            if (!farmTargetPlot) {
+                farmTargetMarker.visible = false;
+                farmPrompt.textContent = 'Đi đến gần cánh đồng và hướng tâm ngắm vào một ô đất.';
+                return;
+            }
+            farmTargetMarker.position.set(
+                farmTargetPlot.x,
+                FARM_FIELD_SURFACE_Y + 0.025,
+                farmTargetPlot.z
+            );
+            farmTargetMarker.visible = true;
+            const selectedSpray = FARM_SPRAY_TOOLS.find(tool =>
+                tool.id === farmState.selectedSprayId && farmState.sprayInventory[tool.id] > 0
+            );
+            if (!farmTargetPlot.planted) {
+                farmPrompt.textContent = `Ô đất ${farmTargetPlot.index + 1} • Nhấn E để gieo hạt`;
+            } else if (selectedSpray) {
+                farmPrompt.textContent =
+                    `Ô đất ${farmTargetPlot.index + 1} • Nhấn E để xịt ${selectedSpray.name}`;
+            } else if (farmTargetPlot.growth >= 1) {
+                const effect = farmTargetPlot.sprayRemaining > 0
+                    ? ` • Đang ×${farmTargetPlot.sprayMultiplier}`
+                    : '';
+                farmPrompt.textContent =
+                    `Ô đất ${farmTargetPlot.index + 1} • Cây đã chín${effect} • Nhấn E để thu hoạch`;
+            } else {
+                const effect = farmTargetPlot.sprayRemaining > 0
+                    ? ` • Đang ×${farmTargetPlot.sprayMultiplier}`
+                    : '';
+                farmPrompt.textContent =
+                    `Ô đất ${farmTargetPlot.index + 1} • Nhấn E để tưới cây (${Math.ceil(farmTargetPlot.growth * 100)}%)${effect}`;
+            }
+        }
+
+        function spawnFarmParticles(plot, material, count, upwardSpeed) {
+            const origin = new farmThree.Vector3(plot.x, FARM_FIELD_SURFACE_Y + 0.52, plot.z);
+            for (let index = 0; index < count; index++) {
+                const particle = new farmThree.Mesh(farmParticleGeometry, material);
+                particle.position.copy(origin);
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.65 + Math.random() * 1.1;
+                farmScene.add(particle);
+                farmParticles.push({
+                    mesh: particle,
+                    velocity: new farmThree.Vector3(
+                        Math.cos(angle) * speed,
+                        upwardSpeed + Math.random() * 1.3,
+                        Math.sin(angle) * speed
+                    ),
+                    life: 0.55 + Math.random() * 0.45,
+                    duration: 1
+                });
+            }
+        }
+
+        function updateFarmParticles(delta) {
+            for (let index = farmParticles.length - 1; index >= 0; index--) {
+                const particle = farmParticles[index];
+                particle.life -= delta;
+                particle.velocity.y -= 2.7 * delta;
+                particle.mesh.position.addScaledVector(particle.velocity, delta);
+                particle.mesh.scale.setScalar(Math.max(0.08, particle.life / particle.duration));
+                if (particle.life <= 0) {
+                    farmScene.remove(particle.mesh);
+                    farmParticles.splice(index, 1);
+                }
+            }
+        }
+
+        function farmInteract() {
+            if (currentView !== 'farm' || !farmRenderer) return;
+            if (!farmShopPanel.classList.contains('hidden')) return;
+            if (farmTargetNpc) {
+                openFarmShop(farmTargetNpc);
+                return;
+            }
+            if (!farmTargetPlot) {
+                setFarmStatus('Hãy ngắm vào chị nông dân, anh bán đồ hoặc một ô đất.');
+                return;
+            }
+            const plot = farmTargetPlot;
+            const savedCrop = farmState.crops[plot.index];
+            if (!plot.planted) {
+                const seed = FARM_SEEDS.find(entry => entry.id === farmState.selectedSeed);
+                if (!seed || farmState.seedInventory[farmState.selectedSeed] <= 0) {
+                    setFarmStatus('Đã hết hạt đang chọn. Hãy mua hạt giống ở chị nông dân.', true);
+                    return;
+                }
+                farmState.seedInventory[farmState.selectedSeed]--;
+                farmState.seeds--;
+                plot.planted = true;
+                plot.growth = 0;
+                plot.seedId = farmState.selectedSeed;
+                plot.bonusYield = 0;
+                savedCrop.planted = true;
+                savedCrop.growth = 0;
+                savedCrop.seedId = plot.seedId;
+                savedCrop.bonusYield = 0;
+                savedCrop.sprayRemaining = 0;
+                savedCrop.sprayMultiplier = 1;
+                savedCrop.sprayTierId = null;
+                growFarmPlant(plot);
+                setFarmStatus(farmPlots.every(fieldPlot => fieldPlot.planted)
+                    ? `Đã gieo ${seed.name} ở ô đất ${plot.index + 1}. Cánh đồng đã kín ${FARM_FIELD_CAPACITY} ô!`
+                    : `Đã gieo ${seed.name} ở ô đất ${plot.index + 1}.`);
+                SFX.click();
+            } else if (farmState.selectedSprayId &&
+                farmState.sprayInventory[farmState.selectedSprayId] > 0) {
+                const tool = FARM_SPRAY_TOOLS.find(entry => entry.id === farmState.selectedSprayId);
+                const multiplier = tool.minMultiplier +
+                    Math.floor(Math.random() * (tool.maxMultiplier - tool.minMultiplier + 1));
+                farmState.sprayInventory[tool.id]--;
+                if (!farmState.sprayInventory[tool.id]) farmState.selectedSprayId = null;
+                plot.sprayRemaining = tool.duration;
+                plot.sprayMultiplier = multiplier;
+                plot.sprayTierId = tool.id;
+                savedCrop.sprayRemaining = plot.sprayRemaining;
+                savedCrop.sprayMultiplier = multiplier;
+                savedCrop.sprayTierId = tool.id;
+                growFarmPlant(plot);
+                spawnFarmParticles(plot, farmHarvestMaterial, 18, 2.1);
+                setFarmStatus(
+                    `Đã xịt ${tool.name}: cây và sản lượng ×${multiplier} trong ${tool.duration / 60} phút.`
+                );
+                SFX.bounce();
+                updateFarmCounters();
+                saveFarmState();
+                return;
+            } else if (plot.growth >= 1) {
+                const seed = FARM_SEEDS.find(entry => entry.id === plot.seedId) || FARM_SEEDS[FARM_SEEDS.length - 1];
+                const quantity = Math.max(1, Math.floor(
+                    (1 + plot.bonusYield) * (plot.sprayRemaining > 0 ? plot.sprayMultiplier : 1)
+                ));
+                const availableSlots = [];
+                for (let index = 0; index < farmState.storageSlots.length && availableSlots.length < quantity; index++) {
+                    if (farmState.storageSlots[index] === null) availableSlots.push(index);
+                }
+                if (availableSlots.length < quantity) {
+                    setFarmStatus(
+                        `Túi đồ không đủ chỗ cho ${quantity} nông sản. Hãy bán đồ để trống ô.`,
+                        true
+                    );
+                    return;
+                }
+                availableSlots.forEach(index => {
+                    farmState.storageSlots[index] = seed.id;
+                });
+                const regrows = FARM_REPEAT_HARVEST_SEEDS.has(plot.seedId);
+                plot.planted = regrows;
+                plot.growth = regrows ? 0.25 : 0;
+                savedCrop.planted = regrows;
+                savedCrop.growth = plot.growth;
+                farmState.harvests += quantity;
+                farmState.produce[seed.id] = (farmState.produce[seed.id] || 0) + quantity;
+                renderFarmStorage();
+                plot.bonusYield = 0;
+                savedCrop.bonusYield = 0;
+                if (!regrows) {
+                    plot.seedId = farmState.selectedSeed;
+                    plot.sprayRemaining = 0;
+                    plot.sprayMultiplier = 1;
+                    plot.sprayTierId = null;
+                    savedCrop.seedId = plot.seedId;
+                    savedCrop.sprayRemaining = 0;
+                    savedCrop.sprayMultiplier = 1;
+                    savedCrop.sprayTierId = null;
+                }
+                growFarmPlant(plot);
+                spawnFarmParticles(plot, farmHarvestMaterial, 18, 2.1);
+                setFarmStatus(regrows
+                    ? `Thu hoạch ${quantity} ${seed.produce}! Cây ${seed.name} sẽ mọc quả lại.`
+                    : `Thu hoạch ${quantity} ${seed.produce}! Mang đến anh bán đồ để đổi xu.`);
+                SFX.eat();
+            } else {
+                plot.growth = Math.min(1, plot.growth + 0.34);
+                savedCrop.growth = plot.growth;
+                growFarmPlant(plot);
+                spawnFarmParticles(plot, farmWaterMaterial, 14, 1.8);
+                setFarmStatus(plot.growth >= 1
+                    ? 'Cây đã chín! Nhấn E lần nữa để thu hoạch.'
+                    : `Đã tưới cây • Cây lớn ${Math.round(plot.growth * 100)}%.`);
+                SFX.bounce();
+            }
+            updateFarmCounters();
+            saveFarmState();
+        }
+
+        function renderFarmFrame(timestamp) {
+            farmAnimationFrame = 0;
+            if (currentView !== 'farm' || document.hidden || !farmRenderer) return;
+            const delta = farmLastFrame ? Math.min((timestamp - farmLastFrame) / 1000, 0.05) : 0;
+            farmLastFrame = timestamp;
+            updateFarmMovement(delta);
+            farmCamera.rotation.set(farmPitch, farmYaw, 0, 'YXZ');
+            if (farmWateringCan) farmWateringCan.rotation.z = -0.12 + Math.sin(timestamp * 0.002) * 0.025;
+            updateFarmWeather(delta, timestamp);
+            updateFarmTimers(delta);
+            updateFarmTarget();
+            updateFarmParticles(delta);
+            farmRenderer.render(farmScene, farmCamera);
+            farmAnimationFrame = window.requestAnimationFrame(renderFarmFrame);
+        }
+
+        farmCanvas.addEventListener('pointerdown', event => {
+            if (currentView !== 'farm' || !farmRenderer) return;
+            farmCanvas.focus({ preventScroll: true });
+            event.preventDefault();
+            farmDragPointerId = event.pointerId;
+            farmPreviousPointer = { x: event.clientX, y: event.clientY };
+            const view = farmCanvas.ownerDocument.defaultView;
+            const isTopLevelCanvas = view === view.top;
+            if (event.pointerType === 'mouse' && isTopLevelCanvas &&
+                farmCanvas.requestPointerLock && !farmPointerLocked && !farmPointerLockUnavailable) {
+                requestFarmPointerLock();
+                return;
+            }
+            if (farmCanvas.setPointerCapture) farmCanvas.setPointerCapture(event.pointerId);
+        });
+        farmCanvas.addEventListener('pointermove', event => {
+            if (farmPointerLocked || event.pointerId !== farmDragPointerId || !farmPreviousPointer) return;
+            const deltaX = event.clientX - farmPreviousPointer.x;
+            const deltaY = event.clientY - farmPreviousPointer.y;
+            farmPreviousPointer = { x: event.clientX, y: event.clientY };
+            farmYaw -= deltaX * 0.0045;
+            farmPitch = Math.max(-0.9, Math.min(0.65, farmPitch - deltaY * 0.0035));
+        });
+        document.addEventListener('pointerlockchange', () => {
+            farmPointerLocked = document.pointerLockElement === farmCanvas;
+            document.body.classList.toggle('farm-pointer-locked', farmPointerLocked);
+            if (farmPointerLocked) {
+                farmDragPointerId = null;
+                farmPreviousPointer = null;
+                setFarmStatus('Đã khóa chuột • Di chuyển chuột để xoay • Nhấn Esc để nhả.');
+            } else if (currentView === 'farm' && farmRenderer) {
+                setFarmStatus('Chuột đã được nhả. Bấm vào cảnh để khóa lại hoặc kéo chuột để xoay.');
+            }
+        });
+        document.addEventListener('mousemove', event => {
+            if (!farmPointerLocked || currentView !== 'farm') return;
+            farmYaw -= event.movementX * 0.0028;
+            farmPitch = Math.max(-0.9, Math.min(0.65, farmPitch - event.movementY * 0.0023));
+        });
+        const stopFarmLookDrag = event => {
+            if (event.pointerId !== farmDragPointerId) return;
+            farmDragPointerId = null;
+            farmPreviousPointer = null;
+        };
+        farmCanvas.addEventListener('pointerup', stopFarmLookDrag);
+        farmCanvas.addEventListener('pointercancel', stopFarmLookDrag);
+        farmCanvas.addEventListener('lostpointercapture', stopFarmLookDrag);
+        farmCanvas.addEventListener('contextmenu', event => event.preventDefault());
+        document.getElementById('farm-interact-button').addEventListener('click', farmInteract);
+        document.querySelectorAll('[data-farm-key]').forEach(button => {
+            const code = button.dataset.farmKey;
+            const release = () => { farmKeys[code] = false; };
+            button.addEventListener('pointerdown', event => {
+                event.preventDefault();
+                farmKeys[code] = true;
+                if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
+            });
+            button.addEventListener('pointerup', release);
+            button.addEventListener('pointercancel', release);
+            button.addEventListener('lostpointercapture', release);
+            button.addEventListener('pointerleave', release);
+        });
+        initializeFarmWheel();
+        renderFarmStorage();
+        updateFarmCounters();
 
         /* ==========================================================================
            3. MINI-GAME 1: RẮN SĂN MỒI (NEON SNAKE)
@@ -3037,7 +5393,25 @@
            6. SỰ KIỆN BÀN PHÍM, CHUỘT & CẢM ỨNG (TOUCH CONTROLS)
            ========================================================================== */
         window.addEventListener('keydown', (e) => {
-            if (currentView === 'snake') {
+            if (currentView === 'farm') {
+                if (!farmShopPanel.classList.contains('hidden')) {
+                    if (e.code === 'Escape') {
+                        e.preventDefault();
+                        closeFarmShop();
+                    }
+                    return;
+                }
+                if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                    e.preventDefault();
+                    farmKeys[e.code] = true;
+                } else if (e.code === 'KeyE' && !e.repeat) {
+                    e.preventDefault();
+                    farmInteract();
+                } else if (e.code === 'KeyG' && !e.repeat) {
+                    e.preventDefault();
+                    toggleFarmStorage();
+                }
+            } else if (currentView === 'snake') {
                 if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
                     e.preventDefault();
                 }
@@ -3054,8 +5428,12 @@
         });
 
         window.addEventListener('keyup', (e) => {
+            farmKeys[e.code] = false;
             if (e.code === 'ArrowLeft' || e.code === 'KeyA') boState.keys.left = false;
             if (e.code === 'ArrowRight' || e.code === 'KeyD') boState.keys.right = false;
+        });
+        window.addEventListener('blur', () => {
+            Object.keys(farmKeys).forEach(code => { farmKeys[code] = false; });
         });
 
         // Điều khiển Breakout bằng chuột và chạm kéo trực tiếp trên Canvas
@@ -3139,6 +5517,8 @@
             } else if (currentView === 'breakout') {
                 resizeBreakoutCanvas();
                 drawBreakout();
+            } else if (currentView === 'farm') {
+                resizeFarmRenderer();
             }
         });
 
@@ -3146,9 +5526,11 @@
             if (document.hidden) {
                 stopLobbyBackground();
                 stopSideLightBackground();
+                if (currentView === 'farm') stopFarm3D();
             } else {
                 startLobbyBackground();
                 if (currentView === 'snake') startSideLightBackground();
+                else if (currentView === 'farm') void startFarm3D();
             }
         });
 
